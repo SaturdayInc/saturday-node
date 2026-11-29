@@ -15,7 +15,7 @@ it('names every runtime export of the SDK in the ES module entry', () => {
 // The README's `import Saturday from '@saturdayinc/sdk'` under Node's own ES modules, where the
 // default import of a CommonJS package is the module object and `new Saturday()` threw.
 it('gives a plain Node ES module the client class as the default import', () => {
-  execFileSync(process.execPath, [require.resolve('typescript/bin/tsc')], { cwd: root });
+  execFileSync(process.execPath, [join(root, 'node_modules', 'typescript-native', 'bin', 'tsc')], { cwd: root });
   const script = [
     "import Saturday, { Saturday as Named, ValidationError } from '@saturdayinc/sdk';",
     "const client = new Saturday({ apiKey: 'sk_test_x' });",
