@@ -13,7 +13,7 @@ import { Saturday } from '../src';
 import type {
   AlertRulesDoc, AthleteReport, CoachReportSettings, CoachWebhookEndpoint,
   CoachWebhookWithSecret, FuelingRollup, GearItem, InferActivityTypeResponse,
-  InferBrickResponse, IntegrationDisconnectResponse, IntegrationSyncResponse,
+  InferBrickResponse,
   LicenseListResponse, NutritionExtractResponse, OrganizationSubscription,
   Roster, RosterDigest, SessionDetail,
 } from '../src';
@@ -44,16 +44,6 @@ const inferBrickPayload: InferBrickResponse = {
     { activity_type: 'run', order: 2, estimated_duration_min: 30, confidence: 0.85 },
   ],
   sub_types: ['bike', 'run'], total_duration_min: 120, confidence: 0.88, request_id: 'req_surface',
-};
-const syncPayload: IntegrationSyncResponse = {
-  result: {
-    provider: 'intervals_icu', status: 'completed', activities_found: 2,
-    activities_synced: 1, activities_skipped: 1, prescription_tier: 'full',
-  },
-  request_id: 'req_surface',
-};
-const disconnectPayload: IntegrationDisconnectResponse = {
-  message: 'Successfully disconnected intervals_icu', provider: 'intervals_icu', request_id: 'req_surface',
 };
 const subscriptionPayload: OrganizationSubscription = {
   id: 'sub_1', org_id: 'org_1', partner_id: 'partner_example', type: 'team',
@@ -213,11 +203,7 @@ const cases: WireCase[] = [
   { covers: 'organizations.addLicenses', method: 'POST', url: `${BASE}/v1/organizations/org_1/subscriptions/sub_1/licenses`, body: { licenses: [{ athlete_id: 'ath_1', email: 'a@example.com' }] }, payload: licensesPayload, run: c => c.organizations.addLicenses('org_1', 'sub_1', [{ athlete_id: 'ath_1', email: 'a@example.com' }]) },
   { covers: 'organizations.listLicenses', method: 'GET', url: `${BASE}/v1/organizations/org_1/subscriptions/sub_1/licenses`, payload: licensesPayload, run: c => c.organizations.listLicenses('org_1', 'sub_1') },
   { covers: 'organizations.removeLicense', method: 'DELETE', url: `${BASE}/v1/organizations/org_1/subscriptions/sub_1/licenses/ath_1`, status: 204, run: c => c.organizations.removeLicense('org_1', 'sub_1', 'ath_1') },
-  // integrations, testing, meta
-  { covers: 'integrations.sync', method: 'POST', url: `${BASE}/v1/integrations/intervals_icu/sync`, body: { athlete_id: 'ath_1', access_token: 'tok', sync_types: ['activities'] }, payload: syncPayload, run: c => c.integrations.sync('intervals_icu', { athlete_id: 'ath_1', access_token: 'tok' }) },
-  { covers: 'integrations.sync', name: 'integrations.sync explicit range', method: 'POST', url: `${BASE}/v1/integrations/intervals_icu/sync`, body: { athlete_id: 'ath_1', access_token: 'tok', date_range: { start: '2026-11-01', end: '2026-11-07' }, sync_types: ['activities'] }, payload: syncPayload, run: c => c.integrations.sync('intervals_icu', { athlete_id: 'ath_1', access_token: 'tok', date_range: { start: '2026-11-01', end: '2026-11-07' }, sync_types: ['activities'] }) },
-  { covers: 'integrations.status', method: 'GET', url: `${BASE}/v1/integrations/strava/status?athlete_id=ath_1`, payload: liveBody('integration_status'), run: c => c.integrations.status('strava', 'ath_1') },
-  { covers: 'integrations.disconnect', method: 'POST', url: `${BASE}/v1/integrations/intervals_icu/disconnect`, body: { athlete_id: 'ath_1' }, payload: disconnectPayload, run: c => c.integrations.disconnect('intervals_icu', 'ath_1') },
+  // testing, meta
   { covers: 'testing.simulateSubscription', method: 'POST', url: `${BASE}/v1/test/athletes/ath_1/simulate-subscription`, body: { active: true }, payload: liveBody('simulate_subscription'), run: c => c.testing.simulateSubscription('ath_1') },
   { covers: 'testing.simulateSubscription', name: 'testing.simulateSubscription off', method: 'POST', url: `${BASE}/v1/test/athletes/ath_1/simulate-subscription`, body: { active: false }, payload: liveBody('simulate_subscription'), run: c => c.testing.simulateSubscription('ath_1', false) },
   { covers: 'meta.discovery', method: 'GET', url: `${BASE}/v1/`, payload: liveBody('discovery'), run: c => c.meta.discovery() },
@@ -330,7 +316,7 @@ it('segment-encodes ids on partner routes so they cannot escape their segment', 
   await client.organizations.get('org 1');
   await client.partner.revokeApiKey('key/1').catch(() => undefined);
   await client.knowledge.getArticle('art/1');
-  await client.integrations.status('intervals_icu', 'ath 1');
+  await client.organizations.list({ cursor: 'next page' });
   const urls = mock.mock.calls.map(call => call[0] as string);
   expect(urls).toEqual([
     `${BASE}/v1/athletes/a%2Fb%20c`,
@@ -339,7 +325,7 @@ it('segment-encodes ids on partner routes so they cannot escape their segment', 
     `${BASE}/v1/organizations/org%201`,
     `${BASE}/v1/partner/api-keys/key%2F1`,
     `${BASE}/v1/knowledge/articles/art%2F1`,
-    `${BASE}/v1/integrations/intervals_icu/status?athlete_id=ath+1`,
+    `${BASE}/v1/organizations?cursor=next+page`,
   ]);
 });
 
@@ -356,5 +342,5 @@ it('covers every public method on the client surface', () => {
   const covered = new Set([...cases.map(tc => tc.covers), ...bespoke]);
   expect(actual.sort()).toEqual([...covered].filter(name => name !== 'request').sort());
   expect(covered.has('request')).toBe(true);
-  expect(actual).toHaveLength(98);
+  expect(actual).toHaveLength(95);
 });

@@ -293,20 +293,6 @@ it('the sandbox day of simulated subscribers is a daily ceiling, never retried',
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
-it('integrations.sync posts to the intervals.icu route and sends sync_types when left out', async () => {
-  const body = { result: { provider: 'intervals_icu', status: 'completed', activities_found: 1, activities_synced: 1, activities_skipped: 0 }, request_id: 'req_1' };
-  const fetchMock = jest.fn().mockResolvedValue(Response.json(body));
-  global.fetch = fetchMock;
-  const client = new Saturday({ apiKey: 'sk_test_fake' });
-
-  const synced = await client.integrations.sync('intervals_icu', { athlete_id: 'ath_1', access_token: 'tok', date_range: { start: '2026-11-01', end: '2026-11-07' } });
-  expect(synced.result.activities_synced).toBe(1);
-  expect(fetchMock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/integrations/intervals_icu/sync');
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-    athlete_id: 'ath_1', access_token: 'tok', date_range: { start: '2026-11-01', end: '2026-11-07' }, sync_types: ['activities'],
-  });
-});
-
 it('sends coach reads and config writes to the documented routes with the documented bodies', async () => {
   const fetchMock = jest.fn().mockImplementation(async () => Response.json({ ok: true }));
   global.fetch = fetchMock;
@@ -428,7 +414,6 @@ describe('5xx retry decision by call', () => {
     ['an athlete batch create', (c: Saturday) => c.athletes.batchCreate([{ name: 'Fixture' }]), 1],
     ['an activity create', (c: Saturday) => c.activities.create('ath_1', { type: 'bike', duration_min: 60 }), 1],
     ['a coach webhook register', (c: Saturday) => c.coach.registerWebhook('https://example.com/hook', ['concern.detected']), 1],
-    ['an integrations sync', (c: Saturday) => c.integrations.sync('intervals_icu', { athlete_id: 'ath_1', access_token: 'tok' }), 1],
     // POSTs that compute or read: retried once here, then the 200 comes back.
     ['a label read', (c: Saturday) => c.nutrition.extract({ image_base64: 'AA==' }), 2],
     ['a batch calculation', (c: Saturday) => c.nutrition.batchCalculate([{ activity_type: 'bike', duration_min: 120 }]), 2],

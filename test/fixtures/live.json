@@ -3825,16 +3825,5 @@
         }
       ]
     }
-  },
-  "integration_status": {
-    "type": "IntegrationStatusResponse",
-    "body": {
-      "request_id": "req_5884bc57bada",
-      "status": {
-        "provider": "intervals_icu",
-        "connected": false,
-        "sync_count": 0
-      }
-    }
   }
 }

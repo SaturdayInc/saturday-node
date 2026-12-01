@@ -1651,68 +1651,6 @@ export interface AthleteDataExport {
   [key: string]: unknown;
 }
 
-// --- Integrations ---
-
-/** The providers `integrations.status` and `integrations.disconnect` take. */
-export type IntegrationProvider = 'intervals_icu' | 'strava' | 'training_peaks';
-
-/**
- * The provider `integrations.sync` takes. Strava and TrainingPeaks tokens are refused with a
- * `ValidationError` (`invalid_provider`); send TrainingPeaks workouts with
- * `activities.importActivities` once the athlete agrees to share them.
- */
-export type SyncProvider = 'intervals_icu';
-
-export interface IntegrationSyncRequest {
-  /** Your athlete the activities are stored under. */
-  athlete_id: string;
-  /** The intervals.icu OAuth access token of the user whose activities to fetch, obtained by your intervals.icu app. */
-  access_token: string;
-  /** `['activities']`, which the client sends when you leave it out. */
-  sync_types?: ['activities'];
-  /** Both dates (`YYYY-MM-DD`) or neither; without them, the last 7 days. */
-  date_range?: { start: string; end: string };
-}
-
-/** What a sync did. */
-export interface IntegrationSyncResult {
-  provider: SyncProvider;
-  /** `partial` when some activities could not be stored, `failed` when none could or intervals.icu refused the token; `errors` says why. */
-  status: 'completed' | 'partial' | 'failed';
-  activities_found: number;
-  activities_synced: number;
-  /** Found but not stored: the activity's type names no sport the API supports. */
-  activities_skipped: number;
-  /** Whether the athlete's prescriptions for these activities are exact (`full`) or ranges (`teaser`). */
-  prescription_tier?: SubscriptionTier;
-  errors?: string[];
-}
-
-export interface IntegrationSyncResponse {
-  result: IntegrationSyncResult;
-  request_id: string;
-}
-
-export interface IntegrationStatusResponse {
-  status: {
-    provider: IntegrationProvider;
-    connected: boolean;
-    /** Unix seconds. */
-    last_sync_at?: number;
-    sync_count: number;
-    errors?: string[];
-  };
-  request_id: string;
-}
-
-/** `integrations.disconnect`: the connection you supplied is ended. */
-export interface IntegrationDisconnectResponse {
-  /** For example `Successfully disconnected intervals_icu`. */
-  message: string;
-  provider: IntegrationProvider;
-  request_id: string;
-}
-
 // --- Test project ---
 
 export interface SimulateSubscriptionResponse {
