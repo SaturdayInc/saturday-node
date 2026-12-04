@@ -625,18 +625,6 @@ describeLive('live API', () => {
     await saturday.athletes.delete(complete.id);
   });
 
-  it('integrations: sync takes intervals.icu tokens only; status', async () => {
-    const athlete = await saturday.athletes.create({ external_id: `${run}-d` });
-    for (const provider of ['strava', 'training_peaks']) {
-      const refused = await refusal(saturday.integrations.sync(provider as never, { athlete_id: athlete.id, access_token: 'not-a-token' }));
-      expect(refused).toBeInstanceOf(ValidationError);
-      expect((refused as ValidationError).code).toBe('invalid_provider');
-    }
-    const status = capture('integration_status', 'IntegrationStatusResponse', await saturday.integrations.status('intervals_icu', athlete.id));
-    expect(status.status.connected).toBe(false);
-    await saturday.athletes.erase(athlete.id);
-  });
-
   it('early-access and unknown routes answer with typed errors', async () => {
     const knowledge = await saturday.knowledge.search({ query: 'sodium' }).catch((error: unknown) => error);
     if (knowledge instanceof PermissionError) expect(knowledge.code).toBe('feature_alpha');

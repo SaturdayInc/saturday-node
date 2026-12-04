@@ -150,7 +150,6 @@ export class Saturday {
   /** Organizations, members, offers and seat subscriptions. */
   readonly organizations: OrganizationsResource;
   /** intervals.icu activity sync, and the status and end of the connections you supplied. */
-  readonly integrations: IntegrationsResource;
   /** Test environment only: simulate an athlete's Saturday subscription. */
   readonly testing: TestingResource;
   /** Discovery, the error catalog and health. */
@@ -196,7 +195,6 @@ export class Saturday {
     this.partner = new PartnerResource(this);
     this.webhooks = new WebhooksResource(this);
     this.organizations = new OrganizationsResource(this);
-    this.integrations = new IntegrationsResource(this);
     this.testing = new TestingResource(this);
     this.meta = new MetaResource(this);
     this.knowledge = new KnowledgeResource(this);
@@ -438,13 +436,12 @@ class AthletesResource {
   }
 
   /**
-   * Erase everything Saturday holds for you about the athlete, for a right-to-erasure request. Each
-   * provider connection you supplied for the athlete with `integrations.sync` is revoked at the
-   * provider first; then the athlete and everything stored under them are deleted (activities,
-   * those synced through your connections included, prescriptions, feedback, consent records,
-   * usage logs) with the athlete's link to a Saturday account. A linked athlete's own Saturday
-   * account is not changed. A `SaturdayError` with status 503 and code `provider_erasure_incomplete`
-   * means a connection could not be revoked yet and nothing was deleted: call `erase` again.
+   * Erase everything Saturday holds for you about the athlete, for a right-to-erasure request: the
+   * athlete and everything stored under them are deleted (activities, prescriptions, feedback,
+   * consent records, usage logs) with the athlete's link to a Saturday account. A linked athlete's
+   * own Saturday account is not changed. A `SaturdayError` with status 503 and code
+   * `provider_erasure_incomplete` means a connection could not be revoked yet and nothing was
+   * deleted: call `erase` again.
    */
   erase(athleteId: string): Promise<void> {
     return this.client.request('POST', `/v1/athletes/${seg(athleteId)}/delete`);
@@ -716,35 +713,6 @@ class OrganizationsResource {
 
   removeLicense(orgId: string, subId: string, athleteId: string): Promise<void> {
     return this.client.request('DELETE', `/v1/organizations/${seg(orgId)}/subscriptions/${seg(subId)}/licenses/${seg(athleteId)}`);
-  }
-}
-
-class IntegrationsResource {
-  constructor(private client: Saturday) {}
-
-  /**
-   * Fetch the activities of the intervals.icu user an access token belongs to (the last 7 days, or
-   * `date_range`) and store each as an activity of your athlete. Send an OAuth access token your
-   * intervals.icu app obtained from that user; the calls count against your app's intervals.icu
-   * limit. `intervals_icu` is the only provider: Strava and TrainingPeaks tokens are refused with a
-   * `ValidationError` (`invalid_provider`).
-   */
-  sync(provider: T.SyncProvider, req: T.IntegrationSyncRequest): Promise<T.IntegrationSyncResponse> {
-    return this.client.request('POST', `/v1/integrations/${seg(provider)}/sync`, { ...req, sync_types: req.sync_types ?? ['activities'] });
-  }
-
-  status(provider: T.IntegrationProvider, athleteId: string): Promise<T.IntegrationStatusResponse> {
-    return this.client.request('GET', withQuery(`/v1/integrations/${seg(provider)}/status`, { athlete_id: athleteId }));
-  }
-
-  /**
-   * End the connection you supplied for the athlete with `sync`: it is revoked at the provider and
-   * its tokens are removed. Activities already synced stay. A linked athlete's own connection to the
-   * provider in their Saturday account is not changed. A provider the athlete never connected
-   * throws `NotFoundError` (code `integration_not_found`), and nothing reaches the provider.
-   */
-  disconnect(provider: T.IntegrationProvider, athleteId: string): Promise<T.IntegrationDisconnectResponse> {
-    return this.client.request('POST', `/v1/integrations/${seg(provider)}/disconnect`, { athlete_id: athleteId });
   }
 }
 
