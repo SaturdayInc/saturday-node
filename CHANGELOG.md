@@ -1,10 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 Breaking changes:
 
 - `saturday.integrations` is gone: `sync`, `status` and `disconnect`, with the types `IntegrationProvider`, `SyncProvider`, `IntegrationSyncRequest`, `IntegrationSyncResult`, `IntegrationSyncResponse`, `IntegrationStatusResponse` and `IntegrationDisconnectResponse`. The API no longer takes another app's intervals.icu access token: intervals.icu's API Terms, in force from 31 December 2026, have each developer use its credentials only for its own app (3.3) and bar sharing or transferring them (4.2, 10.2). Send an athlete's workouts from another platform with `activities.importActivities`. The error codes `invalid_provider`, `integration_not_found`, `sync_error`, `status_error` and `disconnect_error` leave the catalog with them.
+
+Added:
+
+- `AppLevel` and `AppSaltiness` are exported from the package entry.
+
+Fixed:
+
+- An empty or non-string id is refused with a `TypeError`; an empty athlete id used to read the athlete list.
+- `request()` requires a path starting with `/`: a bare `v1/health` built the host `api.saturday.fitv1` and sent the `Authorization` header there.
+- `baseUrl` gets the same string and control-character check as the other options.
+- The coach roster and roster digest query-encode their window value.
+- A body `JSON.stringify` cannot handle (circular, `BigInt`) throws its `TypeError` to the caller; it threw a `connection_error`.
 
 ## 0.9.0
 
