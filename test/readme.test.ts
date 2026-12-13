@@ -22,9 +22,9 @@ it('type-checks the README TypeScript examples against this SDK', () => {
   ]));
   const options: ts.CompilerOptions = {
     target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Node10, strict: true, skipLibCheck: true,
-    noEmit: true, esModuleInterop: true, baseUrl: root,
-    paths: { '@saturdayinc/sdk': ['src/index.ts'] },
+    moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, skipLibCheck: true,
+    noEmit: true, esModuleInterop: true, types: ['node'],
+    paths: { '@saturdayinc/sdk': [join(root, 'src/index.ts')] },
   };
   const host = ts.createCompilerHost(options);
   const getSourceFile = host.getSourceFile.bind(host);
