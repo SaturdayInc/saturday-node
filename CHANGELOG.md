@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+Changed:
+
+- Published from GitHub Actions with npm trusted publishing, so each version carries an npm provenance attestation tying it to this repository and its release workflow.
+- Built with TypeScript 7; the JavaScript is the same as 0.10.0.
+
 ## 0.10.0
 
 Breaking changes:
