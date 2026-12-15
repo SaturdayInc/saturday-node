@@ -5,7 +5,10 @@ export interface SaturdayConfig {
   /** Your API key: a partner key (`sk_live_...` or `sk_test_...`) or a coach key (`cp_live_...` or `cp_test_...`). */
   apiKey: string;
 
-  /** Base URL override. Defaults to https://api.saturday.fit */
+  /**
+   * Base URL override. Defaults to the key's environment: https://test-api.saturday.fit for an
+   * `sk_test_` or `cp_test_` key, https://api.saturday.fit otherwise.
+   */
   baseUrl?: string;
 
   /** Per-attempt timeout including the response body read, in milliseconds. Defaults to 30000. */

@@ -51,7 +51,7 @@ it.each([
       expect(body).toMatchObject({ external_id: 'user-42', settings: { concerns_answered: true } });
       return Response.json(athlete, { status: 201 });
     }
-    expect(url).toBe('https://api.saturday.fit/v1/nutrition/calculate');
+    expect(url).toBe('https://test-api.saturday.fit/v1/nutrition/calculate');
     expect(body).toMatchObject({ athlete_id: 'ath_1', activity_type: 'bike', duration_min: 180, meal_before_min: 120, is_race: false });
     return Response.json({ ...payload, safety: { warnings: ['Drink to thirst above this rate.'] } });
   });

@@ -131,7 +131,7 @@ describe('request timer cleanup', () => {
       const result = fixture === 'pdf' ? client.coach.reportPdf('athlete_123') : client.onboarding.questions();
       const outcome = await result.catch((error: unknown) => error);
       if (fixture === 'missing' || fixture === 'malformed-error') expect(outcome).toBeInstanceOf(NotFoundError);
-      if (fixture === 'malformed-success') expect(outcome).toMatchObject({ name: 'SyntaxError' });
+      if (fixture === 'malformed-success') expect(outcome).toMatchObject({ name: 'SaturdayError', status: 200, code: 'invalid_response' });
       if (fixture === 'network-error') expect(outcome).toMatchObject({ name: 'SaturdayError', status: 0, code: 'connection_error' });
       expect(jest.getTimerCount()).toBe(0);
       await jest.advanceTimersByTimeAsync(200);
@@ -167,9 +167,10 @@ describe('request timer cleanup', () => {
     }));
     const client = new Saturday({ apiKey: 'sk_test_placeholder', timeout: 100, maxRetries: 1 });
     const outcome = client.onboarding.questions().catch((error: unknown) => error);
-    await jest.advanceTimersByTimeAsync(100);
+    // The first attempt times out at 100 ms, waits 1 s, and the retry times out 100 ms later.
+    await jest.advanceTimersByTimeAsync(100 + 1000 + 100);
     expect(await outcome).toMatchObject({ status: 0, error: { code: 'timeout' } });
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(jest.getTimerCount()).toBe(0);
   });
 });

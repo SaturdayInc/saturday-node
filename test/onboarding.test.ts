@@ -54,7 +54,7 @@ describe('onboarding.questions()', () => {
     const res = await saturday.onboarding.questions();
 
     expect(lastCall?.method).toBe('GET');
-    expect(lastCall?.url).toBe('https://api.saturday.fit/v1/onboarding/questions');
+    expect(lastCall?.url).toBe('https://test-api.saturday.fit/v1/onboarding/questions');
     expect(res.schema_version).toBe('2026-06-12.1');
     expect(res.questions[0].field).toBe('sweat_level');
     expect(res.questions[0].options?.[0].value).toBe(1);
@@ -163,7 +163,7 @@ describe('athletes.createOnboardingLink()', () => {
     const res = await saturday.athletes.createOnboardingLink('ath 1', { locale: 'de' });
 
     expect(sent!.method).toBe('POST');
-    expect(sent!.url).toBe('https://api.saturday.fit/v1/athletes/ath%201/onboarding-link');
+    expect(sent!.url).toBe('https://test-api.saturday.fit/v1/athletes/ath%201/onboarding-link');
     expect(JSON.parse(sent!.body ?? '{}')).toEqual({ locale: 'de' });
     expect(res.url).toContain('locale=de');
     expect(res.expires_at).toBe(1771200000);

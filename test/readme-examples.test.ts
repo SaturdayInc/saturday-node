@@ -46,7 +46,7 @@ const alertRules = {
 };
 
 function defaultRoute(call: RecordedCall): Response {
-  const path = call.url.replace('https://api.saturday.fit', '').split('?')[0];
+  const path = call.url.replace(/^https:\/\/(?:test-)?api\.saturday\.fit/, '').split('?')[0];
   const route = `${call.method} ${path}`;
   if (route === 'POST /v1/athletes') return Response.json(liveBody('athlete'), { status: 201 });
   if (/^GET \/v1\/athletes\/[^/]+$/.test(route)) return Response.json(liveBody('athlete_get'));
@@ -97,12 +97,12 @@ async function execute(source: string, route: Route = defaultRoute) {
   return { log, calls };
 }
 
-it('finds every documented example: 9 in README, 1 in src/index.ts, 2 in src/client.ts', () => {
-  expect(readmeBlocks).toHaveLength(9);
+it('finds every documented example: 10 in README, 1 in src/index.ts, 2 in src/client.ts', () => {
+  expect(readmeBlocks).toHaveLength(10);
   expect(indexBlocks).toHaveLength(1);
   expect(clientBlocks).toHaveLength(2);
   for (const marker of ['concerns_answered', 'Still needed', 'triathlon', 'athleteFor', 'signingSecret',
-    'SATURDAY_COACH_KEY', 'dailyLimit', 'baseUrl', 'getFuelingProfile']) {
+    'SATURDAY_COACH_KEY', 'dailyLimit', 'baseUrl', 'getFuelingProfile', 'onDelivery']) {
     expect(readmeBlocks.filter(b => b.includes(marker))).toHaveLength(1);
   }
 });
@@ -111,8 +111,8 @@ it('runs the README quick start (exact recorded answer)', async () => {
   const plan = liveBody('calculate_exact');
   const { log, calls } = await execute(blockWith('concerns_answered'));
   expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
-    'POST https://api.saturday.fit/v1/athletes',
-    'POST https://api.saturday.fit/v1/nutrition/calculate',
+    'POST https://test-api.saturday.fit/v1/athletes',
+    'POST https://test-api.saturday.fit/v1/nutrition/calculate',
   ]);
   expect(calls[1].body.athlete_id).toBe(liveBody('athlete').id);
   const lines = plan.precision?.profile_complete
@@ -123,7 +123,7 @@ it('runs the README quick start (exact recorded answer)', async () => {
 
 it('runs the README prep and product-fit example', async () => {
   const { log, calls } = await execute(blockWith('Still needed'));
-  expect(calls.map(c => `${c.method} ${c.url.replace('https://api.saturday.fit', '')}`)).toEqual([
+  expect(calls.map(c => `${c.method} ${c.url.replace('https://test-api.saturday.fit', '')}`)).toEqual([
     'POST /v1/athletes/ATHLETE_ID/activities',
     `POST /v1/athletes/ATHLETE_ID/activities/${liveBody('activity').id}/calculate`,
     `POST /v1/athletes/ATHLETE_ID/activities/${liveBody('activity').id}/prep`,
@@ -170,8 +170,8 @@ it('runs the README external_id example down the conflict path, then the create 
     return defaultRoute(call);
   });
   expect(conflict.calls.map(c => `${c.method} ${c.url}`)).toEqual([
-    'POST https://api.saturday.fit/v1/athletes',
-    'GET https://api.saturday.fit/v1/athletes/ath_existing',
+    'POST https://test-api.saturday.fit/v1/athletes',
+    'GET https://test-api.saturday.fit/v1/athletes/ath_existing',
   ]);
   expect(conflict.log.mock.calls).toEqual([[liveBody('athlete_get').id]]);
 
@@ -185,15 +185,15 @@ it('runs the README webhooks example', async () => {
   const created = liveBody('webhook_created');
   const delivery = liveBody('webhook_test').delivery;
   expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
-    'POST https://api.saturday.fit/v1/webhooks',
-    `POST https://api.saturday.fit/v1/webhooks/${created.webhook.id}/test`,
+    'POST https://test-api.saturday.fit/v1/webhooks',
+    `POST https://test-api.saturday.fit/v1/webhooks/${created.webhook.id}/test`,
   ]);
   expect(log.mock.calls).toEqual([[delivery.status, delivery.status_code, created.webhook.secret.length]]);
 });
 
 it('runs the README coach alert-rules example, carrying channel_config back', async () => {
   const { calls } = await execute(blockWith('SATURDAY_COACH_KEY'));
-  expect(calls[0].url).toBe('https://api.saturday.fit/v1/coach/config/notification-rules?scope=overall');
+  expect(calls[0].url).toBe('https://test-api.saturday.fit/v1/coach/config/notification-rules?scope=overall');
   expect(calls[1].method).toBe('PUT');
   expect(calls[1].body.scope).toBe('overall');
   expect(calls[1].body.scope_id).toBeUndefined();
@@ -268,7 +268,7 @@ it('runs the README fueling-profile example on the shared and unshared shapes', 
 
 it('runs the src/index.ts package example', async () => {
   const { log, calls } = await execute(indexBlocks[0]);
-  expect(calls.map(c => c.url)).toEqual(['https://api.saturday.fit/v1/nutrition/calculate']);
+  expect(calls.map(c => c.url)).toEqual(['https://test-api.saturday.fit/v1/nutrition/calculate']);
   const plan = liveBody('calculate_exact');
   expect(log.mock.calls).toEqual([[plan.carb_g_per_hr ?? plan.carb_range_g_per_hr]]);
 });
@@ -276,8 +276,8 @@ it('runs the src/index.ts package example', async () => {
 it('runs the Saturday class example in src/client.ts', async () => {
   const { calls } = await execute(clientBlocks.find(b => b.includes('athlete_id: athlete.id'))!);
   expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
-    'POST https://api.saturday.fit/v1/athletes',
-    'POST https://api.saturday.fit/v1/nutrition/calculate',
+    'POST https://test-api.saturday.fit/v1/athletes',
+    'POST https://test-api.saturday.fit/v1/nutrition/calculate',
   ]);
   expect(calls[0].body).toMatchObject({ external_id: 'user-42', sex: 'female', year_of_birth: 1990, weight_kg: 62 });
   expect(calls[1].body.athlete_id).toBe(liveBody('athlete').id);
@@ -286,8 +286,35 @@ it('runs the Saturday class example in src/client.ts', async () => {
 it('runs the CoachResource example in src/client.ts', async () => {
   const { calls } = await execute(clientBlocks.find(b => b.includes('rosterDigest'))!);
   expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
+    // The example's key is a live coach key (cp_live_), so it goes to production.
     'GET https://api.saturday.fit/v1/coach/roster/digest?window=7',
     'POST https://api.saturday.fit/v1/coach/config/preset',
   ]);
   expect(calls[1].body).toEqual({ scope: 'overall', preset: 'balanced' });
+});
+
+it('runs the README webhook verification example: an unsigned delivery is refused with 400', async () => {
+  const { log, calls } = await execute(blockWith('onDelivery'));
+  expect(calls).toEqual([]);
+  expect(log.mock.calls).toEqual([[400]]);
+});
+
+it('sends a test key to the test environment and a live key to production by default, and respects an explicit baseUrl', async () => {
+  const urls: string[] = [];
+  global.fetch = jest.fn(async (url: string) => { urls.push(url); return Response.json({ status: 'ok' }); }) as never;
+  for (const apiKey of ['sk_test_a', 'cp_test_a', 'sk_live_a', 'cp_live_a']) {
+    await new sdk.Saturday({ apiKey, maxRetries: 0 }).meta.health();
+  }
+  await new sdk.Saturday({ apiKey: '', bearerToken: 'eyJ.x.y', maxRetries: 0 }).meta.health();
+  await new sdk.Saturday({ apiKey: 'sk_test_a', baseUrl: 'https://example.test', maxRetries: 0 }).meta.health();
+  await new sdk.Saturday({ apiKey: 'sk_live_a', baseUrl: 'https://example.test', maxRetries: 0 }).meta.health();
+  expect(urls).toEqual([
+    'https://test-api.saturday.fit/v1/health',
+    'https://test-api.saturday.fit/v1/health',
+    'https://api.saturday.fit/v1/health',
+    'https://api.saturday.fit/v1/health',
+    'https://api.saturday.fit/v1/health',
+    'https://example.test/v1/health',
+    'https://example.test/v1/health',
+  ]);
 });

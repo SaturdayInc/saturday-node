@@ -20,7 +20,7 @@ it('downloads coach report bytes with the selected report options and authentica
 
   expect(Buffer.from(result)).toEqual(pdf);
   expect(fetchMock).toHaveBeenCalledWith(
-    'https://api.saturday.fit/v1/coach/athletes/athlete_123/report?format=pdf&window=14&focus=rolling',
+    'https://test-api.saturday.fit/v1/coach/athletes/athlete_123/report?format=pdf&window=14&focus=rolling',
     expect.objectContaining({
       method: 'GET',
       headers: expect.objectContaining({ Authorization: 'Bearer cp_test_placeholder' }),
@@ -125,6 +125,19 @@ it('maps 403 to PermissionError with the API code', async () => {
 
   expect(error).toBeInstanceOf(PermissionError);
   expect((error as PermissionError).code).toBe('feature_alpha');
+});
+
+it('maps a 403 authentication_error (revoked key) to AuthenticationError with status 403', async () => {
+  global.fetch = jest.fn().mockResolvedValue(Response.json({
+    error: { type: 'authentication_error', code: 'api_key_revoked', message: 'This API key has been revoked.' },
+  }, { status: 403 }));
+  const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
+
+  const error = await client.meta.health().catch((value: unknown) => value);
+
+  expect(error).toBeInstanceOf(AuthenticationError);
+  expect(error).not.toBeInstanceOf(PermissionError);
+  expect(error).toMatchObject({ status: 403, code: 'api_key_revoked', name: 'AuthenticationError' });
 });
 
 it('returns a Retry-After longer than a minute to the caller instead of waiting it out', async () => {
@@ -317,20 +330,20 @@ it('sends coach reads and config writes to the documented routes with the docume
     init.method, url, init.body === undefined ? undefined : JSON.parse(init.body),
   ]);
   expect(calls).toEqual([
-    ['GET', 'https://api.saturday.fit/v1/coach/roster?window=7', undefined],
-    ['GET', 'https://api.saturday.fit/v1/coach/roster/digest?window=14', undefined],
-    ['GET', 'https://api.saturday.fit/v1/coach/athletes/ath_1/fueling-rollup?window=7&focus=worst', undefined],
-    ['GET', 'https://api.saturday.fit/v1/coach/athletes/ath_1/sessions/act_1', undefined],
-    ['GET', 'https://api.saturday.fit/v1/coach/config/notification-rules?scope=group&scope_id=grp_1', undefined],
-    ['PUT', 'https://api.saturday.fit/v1/coach/config/notification-rules', { scope: 'group', scope_id: 'grp_1', rules }],
-    ['POST', 'https://api.saturday.fit/v1/coach/config/preset', { scope: 'overall', preset: 'balanced' }],
-    ['GET', 'https://api.saturday.fit/v1/coach/config/report-settings?scope=athlete&scope_id=ath_1', undefined],
-    ['PUT', 'https://api.saturday.fit/v1/coach/config/report-settings', { scope: 'athlete', scope_id: 'ath_1', settings: { ai_report_window_days: 7 } }],
-    ['GET', 'https://api.saturday.fit/v1/coach/webhooks', undefined],
-    ['POST', 'https://api.saturday.fit/v1/coach/webhooks', { url: 'https://example.com/hook', events: ['concern.detected'] }],
-    ['DELETE', 'https://api.saturday.fit/v1/coach/webhooks/cwh_1', undefined],
-    ['POST', 'https://api.saturday.fit/v1/coach/webhooks/cwh_1/disable', undefined],
-    ['POST', 'https://api.saturday.fit/v1/coach/webhooks/cwh_1/enable', undefined],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/roster?window=7', undefined],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/roster/digest?window=14', undefined],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/athletes/ath_1/fueling-rollup?window=7&focus=worst', undefined],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/athletes/ath_1/sessions/act_1', undefined],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/config/notification-rules?scope=group&scope_id=grp_1', undefined],
+    ['PUT', 'https://test-api.saturday.fit/v1/coach/config/notification-rules', { scope: 'group', scope_id: 'grp_1', rules }],
+    ['POST', 'https://test-api.saturday.fit/v1/coach/config/preset', { scope: 'overall', preset: 'balanced' }],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/config/report-settings?scope=athlete&scope_id=ath_1', undefined],
+    ['PUT', 'https://test-api.saturday.fit/v1/coach/config/report-settings', { scope: 'athlete', scope_id: 'ath_1', settings: { ai_report_window_days: 7 } }],
+    ['GET', 'https://test-api.saturday.fit/v1/coach/webhooks', undefined],
+    ['POST', 'https://test-api.saturday.fit/v1/coach/webhooks', { url: 'https://example.com/hook', events: ['concern.detected'] }],
+    ['DELETE', 'https://test-api.saturday.fit/v1/coach/webhooks/cwh_1', undefined],
+    ['POST', 'https://test-api.saturday.fit/v1/coach/webhooks/cwh_1/disable', undefined],
+    ['POST', 'https://test-api.saturday.fit/v1/coach/webhooks/cwh_1/enable', undefined],
   ]);
 });
 
@@ -396,12 +409,37 @@ describe('401, 422 and request ids', () => {
     expect(error.message).toBe('HTTP 400');
   });
 
-  it('surfaces an empty 200 body as a parse failure and does not retry the read', async () => {
-    const fetchMock = jest.fn().mockResolvedValue(new Response('', { status: 200 }));
+  it('surfaces an empty 200 body as a SaturdayError invalid_response and does not retry the read', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(new Response('', { status: 200, headers: { 'X-Request-ID': 'req_empty' } }));
     global.fetch = fetchMock;
     const client = new Saturday({ apiKey: 'sk_test_fake' });
-    await expect(client.onboarding.questions()).rejects.toMatchObject({ name: 'SyntaxError' });
+    const error = await client.onboarding.questions().catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(SaturdayError);
+    expect(error).toMatchObject({ status: 200, code: 'invalid_response', requestId: 'req_empty' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces an HTML 200 page (a proxy, a captive portal) as invalid_response naming its content type', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('<html>Sign in to Wi-Fi</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }));
+    const error = await new Saturday({ apiKey: 'sk_test_fake' }).meta.health().catch((value: unknown) => value) as SaturdayError;
+    expect(error).toBeInstanceOf(SaturdayError);
+    expect(error.code).toBe('invalid_response');
+    expect(error.message).toContain('text/html');
+  });
+
+  it('takes the request id from X-Request-ID when an error body is not the API\'s', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'X-Request-ID': 'req_gateway' } }));
+    const error = await new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 }).meta.health().catch((value: unknown) => value);
+    expect(error).toMatchObject({ status: 502, requestId: 'req_gateway' });
+  });
+
+  it('keeps the body\'s request_id over the header\'s', async () => {
+    global.fetch = jest.fn().mockResolvedValue(Response.json(
+      { error: { type: 'not_found_error', code: 'athlete_not_found', message: 'No athlete.', request_id: 'req_body' } },
+      { status: 404, headers: { 'X-Request-ID': 'req_header' } },
+    ));
+    const error = await new Saturday({ apiKey: 'sk_test_fake' }).athletes.get('ath_1').catch((value: unknown) => value);
+    expect(error).toMatchObject({ requestId: 'req_body' });
   });
 });
 
@@ -581,36 +619,62 @@ describe('429 and mixed retry sequences', () => {
 });
 
 describe('connection failures', () => {
-  it('wraps a connection failure without a cause, once, at the default retries', async () => {
+  it('wraps a connection failure without a cause after the default retries on a GET', async () => {
+    jest.useFakeTimers();
     const fetchMock = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
     global.fetch = fetchMock;
     const client = new Saturday({ apiKey: 'sk_test_fake' });
-    const error = await client.onboarding.questions().catch((value: unknown) => value);
+    const outcome = client.onboarding.questions().catch((value: unknown) => value);
+    await jest.advanceTimersByTimeAsync(1000 + 2000 + 4000);
+    const error = await outcome;
     expect(error).toBeInstanceOf(SaturdayError);
     expect(error).toMatchObject({ status: 0, code: 'connection_error', message: 'fetch failed' });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
-  it.each([
-    ['a retry-safe calculation', (c: Saturday) => c.nutrition.calculate({ activity_type: 'run', duration_min: 60 })],
-    ['a create', (c: Saturday) => c.athletes.create({ external_id: 'u-1' })],
-  ])('never retries %s after a connection failure', async (_name, call) => {
+  it('retries a retry-safe calculation after a connection failure, with the 5xx backoff', async () => {
+    jest.useFakeTimers();
+    const fetchMock = jest.fn()
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(Response.json({ carb_g_per_hr: 60 }));
+    global.fetch = fetchMock;
+    const result = new Saturday({ apiKey: 'sk_test_fake' }).nutrition.calculate({ activity_type: 'run', duration_min: 60 });
+    await jest.advanceTimersByTimeAsync(999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toEqual({ carb_g_per_hr: 60 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never retries a create after a connection failure: the server may have done the write', async () => {
     const fetchMock = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
     global.fetch = fetchMock;
-    const error = await call(new Saturday({ apiKey: 'sk_test_fake' })).catch((value: unknown) => value);
+    const error = await new Saturday({ apiKey: 'sk_test_fake' }).athletes.create({ external_id: 'u-1' }).catch((value: unknown) => value);
     expect(error).toMatchObject({ status: 0, code: 'connection_error' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('maps an aborted fetch to the SDK timeout, once', async () => {
+  it('maps an aborted fetch to the SDK timeout and retries it on a GET', async () => {
+    jest.useFakeTimers();
     const aborted = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
     const fetchMock = jest.fn().mockRejectedValue(aborted);
     global.fetch = fetchMock;
-    const client = new Saturday({ apiKey: 'sk_test_fake', timeout: 250 });
-    const error = await client.onboarding.questions().catch((value: unknown) => value) as SaturdayError;
+    const client = new Saturday({ apiKey: 'sk_test_fake', timeout: 250, maxRetries: 1 });
+    const outcome = client.onboarding.questions().catch((value: unknown) => value);
+    await jest.advanceTimersByTimeAsync(1000);
+    const error = await outcome as SaturdayError;
     expect(error).toBeInstanceOf(SaturdayError);
     expect(error).toMatchObject({ status: 0, error: { code: 'timeout' } });
     expect(error.message).toContain('250');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('never retries a timed-out create', async () => {
+    const aborted = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+    const fetchMock = jest.fn().mockRejectedValue(aborted);
+    global.fetch = fetchMock;
+    const error = await new Saturday({ apiKey: 'sk_test_fake' }).activities.create('ath_1', { type: 'run', duration_min: 30 } as never).catch((value: unknown) => value);
+    expect(error).toMatchObject({ status: 0, code: 'timeout' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -655,12 +719,12 @@ describe('auth header, base URL and path encoding', () => {
     await client.athletes.revokeConsent('ath_1', 'con/1');
     const urls = fetchMock.mock.calls.map((call) => call[0] as string);
     expect(urls).toEqual([
-      'https://api.saturday.fit/v1/athletes/ath%2F1/activities/act%201',
-      'https://api.saturday.fit/v1/webhooks/wh%2F1',
-      'https://api.saturday.fit/v1/partner/api-keys/key%201',
-      'https://api.saturday.fit/v1/organizations/org%3Fadmin%3Dtrue',
-      'https://api.saturday.fit/v1/knowledge/articles/a%2Fb',
-      'https://api.saturday.fit/v1/athletes/ath_1/consent/con%2F1',
+      'https://test-api.saturday.fit/v1/athletes/ath%2F1/activities/act%201',
+      'https://test-api.saturday.fit/v1/webhooks/wh%2F1',
+      'https://test-api.saturday.fit/v1/partner/api-keys/key%201',
+      'https://test-api.saturday.fit/v1/organizations/org%3Fadmin%3Dtrue',
+      'https://test-api.saturday.fit/v1/knowledge/articles/a%2Fb',
+      'https://test-api.saturday.fit/v1/athletes/ath_1/consent/con%2F1',
     ]);
   });
 });

@@ -99,7 +99,7 @@ it('webhooks.listDeliveries reads the deliveries route', async () => {
   global.fetch = mock;
   const client = new Saturday({ apiKey: 'sk_test_x', maxRetries: 0 });
   expect(await client.webhooks.listDeliveries('wh_1')).toEqual(body);
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/webhooks/wh_1/deliveries');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/webhooks/wh_1/deliveries');
   expect(mock.mock.calls[0][1].method).toBe('GET');
 });
 
@@ -108,5 +108,5 @@ it('athletes.list sends externalId as the external_id query parameter', async ()
   global.fetch = mock;
   const client = new Saturday({ apiKey: 'sk_test_x', maxRetries: 0 });
   await client.athletes.list({ externalId: 'user 42' });
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes?external_id=user+42');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes?external_id=user+42');
 });

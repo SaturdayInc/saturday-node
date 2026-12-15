@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.0
+
+Added:
+
+- `verifyWebhookSignature` and `constructWebhookEvent` verify `X-Saturday-Signature` on the raw request body in constant time within a 5-minute timestamp window, with `WebhookSignatureError`, `WEBHOOK_SIGNATURE_HEADER` and `DEFAULT_WEBHOOK_TOLERANCE_SECONDS`. Both work with zero dependencies across Node, Deno, Bun and edge runtimes.
+
+Changed:
+
+- Test keys (`sk_test_` and `cp_test_`) now default to the sandbox host (`https://test-api.saturday.fit`) when `baseUrl` is omitted; every other key still defaults to production (`https://api.saturday.fit`), and an explicit `baseUrl` wins.
+- Timeouts and connection errors (`status` 0, code `timeout` or `connection_error`) now retry up to `maxRetries` times with 1 s, 2 s and 4 s backoff on `GET`, `PUT`, `PATCH`, `DELETE` and read-only calculation, product, inference, prep, export and onboarding-link `POST`s. Record-creating `POST`s still fail immediately so the client never creates duplicates. A retried calculation that finished on the server counts as another call, as with 5xx retries.
+
+Fixed:
+
+- A 403 response with type `authentication_error` (a revoked key or suspended account, code `api_key_revoked`) now throws `AuthenticationError` with `status` 403; it threw `PermissionError`. Authorization 403s still throw `PermissionError`.
+- A 2xx response with an empty or non-JSON body now throws `SaturdayError` with code `invalid_response`, naming the content type; it threw `SyntaxError`.
+- Error responses whose body has no `request_id` (such as a gateway 502 or 504 page) now populate `SaturdayError.requestId` from the `X-Request-ID` header.
+
 ## 0.10.1
 
 Changed:

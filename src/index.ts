@@ -20,6 +20,8 @@ export { Saturday as default } from './client';
 export { Saturday } from './client';
 export { SaturdayError, AuthenticationError, PermissionError, RateLimitError, ValidationError, NotFoundError, ConflictError, DAILY_LIMIT_CODES, MAX_RETRY_WAIT_SECONDS } from './errors';
 export type { DailyLimitCode, RateLimitCode } from './errors';
+export { verifyWebhookSignature, constructWebhookEvent, WebhookSignatureError, WEBHOOK_SIGNATURE_HEADER, DEFAULT_WEBHOOK_TOLERANCE_SECONDS } from './webhooks';
+export type { VerifyWebhookOptions } from './webhooks';
 export type {
   SaturdayConfig,
   ActivityType,

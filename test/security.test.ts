@@ -32,12 +32,12 @@ describe('#2 coach ids are segment-encoded', () => {
     await client.coach.enableWebhook('cwh 1');
 
     const urls = fetchMock.mock.calls.map((call) => call[0] as string);
-    expect(urls[0]).toBe('https://api.saturday.fit/v1/coach/athletes/a%2Fb/fueling-rollup?window=7');
-    expect(urls[1]).toBe('https://api.saturday.fit/v1/coach/athletes/a%2Fb/report');
-    expect(urls[2]).toBe('https://api.saturday.fit/v1/coach/athletes/x%3Fadmin%3Dtrue/sessions/a%2Fb');
-    expect(urls[3]).toBe('https://api.saturday.fit/v1/coach/webhooks/..%2Fbilling%2Ftier-status');
-    expect(urls[4]).toBe('https://api.saturday.fit/v1/coach/webhooks/cwh%2F1/disable');
-    expect(urls[5]).toBe('https://api.saturday.fit/v1/coach/webhooks/cwh%201/enable');
+    expect(urls[0]).toBe('https://test-api.saturday.fit/v1/coach/athletes/a%2Fb/fueling-rollup?window=7');
+    expect(urls[1]).toBe('https://test-api.saturday.fit/v1/coach/athletes/a%2Fb/report');
+    expect(urls[2]).toBe('https://test-api.saturday.fit/v1/coach/athletes/x%3Fadmin%3Dtrue/sessions/a%2Fb');
+    expect(urls[3]).toBe('https://test-api.saturday.fit/v1/coach/webhooks/..%2Fbilling%2Ftier-status');
+    expect(urls[4]).toBe('https://test-api.saturday.fit/v1/coach/webhooks/cwh%2F1/disable');
+    expect(urls[5]).toBe('https://test-api.saturday.fit/v1/coach/webhooks/cwh%201/enable');
   });
 
   it('encodes the coach athlete id on the PDF route', async () => {
@@ -46,7 +46,7 @@ describe('#2 coach ids are segment-encoded', () => {
     const client = new Saturday({ apiKey: 'cp_test_placeholder', maxRetries: 0 });
     await client.coach.reportPdf('../../partner');
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://api.saturday.fit/v1/coach/athletes/..%2F..%2Fpartner/report?format=pdf',
+      'https://test-api.saturday.fit/v1/coach/athletes/..%2F..%2Fpartner/report?format=pdf',
     );
   });
 });
@@ -139,7 +139,7 @@ describe('#3 request refuses absolute and scheme-relative URLs', () => {
     global.fetch = fetchMock;
     const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
     await expect(client.request('GET', '/v1/health')).resolves.toEqual({ ok: true });
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/health');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/health');
   });
 });
 
