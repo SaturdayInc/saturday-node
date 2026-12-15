@@ -19,7 +19,7 @@ A key comes with any paid Saturday plan, member or coach: sign in at [saturday.f
 
 ## Quick start
 
-Create an athlete with a complete profile, then calculate a session for them. Use an `sk_test_` key while you build.
+Create an athlete with a complete profile, then calculate a session for them. Use an `sk_test_` key while you build; a test key reaches the sandbox (`https://test-api.saturday.fit`) without setting `baseUrl`.
 
 ```typescript
 import Saturday from '@saturdayinc/sdk';
@@ -250,7 +250,25 @@ const { delivery } = await saturday.webhooks.test(created.webhook.id);
 console.log(delivery.status, delivery.status_code, signingSecret.length);
 ```
 
-See [Webhooks](https://docs.saturday.fit/guides/webhooks) for verifying signatures.
+Verify every delivery on its raw body before you trust it. `constructWebhookEvent` checks the `X-Saturday-Signature` header against your signing secret, in constant time and within 5 minutes of its `t`, and returns the parsed event; it throws `WebhookSignatureError` otherwise. Pass the body as received (a string or a `Buffer`); parsed and re-serialized JSON produces different bytes and fails verification.
+
+```typescript
+import { constructWebhookEvent, WebhookSignatureError } from '@saturdayinc/sdk';
+
+function onDelivery(rawBody: Buffer, signatureHeader: string | undefined, secret: string): number {
+  try {
+    const event = constructWebhookEvent(rawBody, signatureHeader, secret);
+    console.log(event.type, event.id);
+    return 200;
+  } catch (error) {
+    if (error instanceof WebhookSignatureError) return 400;
+    throw error;
+  }
+}
+console.log(onDelivery(Buffer.from('{}'), undefined, 'secret'));
+```
+
+See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the signing scheme.
 
 ## Coach alert rules
 
@@ -266,7 +284,7 @@ await coach.coach.setNotificationRules('overall', { ...rules, hourly_cap: { enab
 
 ## Errors, retries and limits
 
-Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401), `PermissionError` (403: `feature_alpha`; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429).
+Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionError` (403: `feature_alpha`; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429).
 
 ```typescript
 import Saturday, { RateLimitError, ValidationError } from '@saturdayinc/sdk';
@@ -302,7 +320,7 @@ A `RateLimitError`'s `code` says which limit was hit:
 | `distinct_lookup_daily_limit_reached` | Your daily budget of distinct product lookups; repeat lookups keep working | Same |
 | `simulated_subscriber_daily_limit_reached` | Test environment: your key has marked its day's athletes with `testing.simulateSubscription`; athletes already marked keep their simulated subscription | Same |
 
-A 5xx is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, inference, prep and export `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
+A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, inference, prep and export `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
 
 ## Configuration
 
@@ -311,7 +329,7 @@ import Saturday from '@saturdayinc/sdk';
 
 const saturday = new Saturday({
   apiKey: 'sk_test_...',
-  baseUrl: 'https://api.saturday.fit', // default
+  baseUrl: 'https://test-api.saturday.fit', // default for a test key; https://api.saturday.fit for a live key
   timeout: 30000, // per attempt, in milliseconds, including the body read
   maxRetries: 3, // 0 disables retries
 });
@@ -320,7 +338,7 @@ const saturday = new Saturday({
 const delegated = new Saturday({ apiKey: 'sk_live_...', bearerToken: 'eyJ...' });
 ```
 
-Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`. A test key reaches the test environment, where `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
+Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `baseUrl`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
 
 ## Athlete profile sharing
 

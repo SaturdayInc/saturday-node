@@ -36,13 +36,21 @@ import {
 } from './errors';
 
 const DEFAULT_BASE_URL = 'https://api.saturday.fit';
+/** The test environment. A test key is refused (`invalid_api_key`) by production. */
+const TEST_BASE_URL = 'https://test-api.saturday.fit';
+
+/** The host a key belongs to: the test environment for `sk_test_` and `cp_test_` keys, production otherwise. */
+function defaultBaseUrlFor(apiKey: string): string {
+  return /^(?:sk|cp)_test_/.test(apiKey) ? TEST_BASE_URL : DEFAULT_BASE_URL;
+}
 const DEFAULT_TIMEOUT = 30000;
 const DEFAULT_MAX_RETRIES = 3;
 
 /**
- * A 5xx is retried only where a repeat cannot make a second record: every GET, PUT, PATCH and
- * DELETE, and the POSTs that compute or read (calculations, product fit and compare, label
- * reading, inference, an activity's calculate and prep, export, an onboarding link).
+ * A 5xx, timeout or connection error is retried only where a repeat cannot make a second record:
+ * every GET, PUT, PATCH and DELETE, and the POSTs that compute or read (calculations, product fit
+ * and compare, label reading, inference, an activity's calculate and prep, export, an onboarding
+ * link).
  */
 function retrySafeOnServerError(method: string, path: string): boolean {
   if (method !== 'POST') return true;
@@ -51,7 +59,7 @@ function retrySafeOnServerError(method: string, path: string): boolean {
     || /^\/v1\/athletes\/[^/]+\/activities\/[^/]+\/(calculate|prep)$/.test(bare)
     || /^\/v1\/athletes\/[^/]+\/(export|onboarding-link)$/.test(bare);
 }
-const SDK_VERSION = '0.10.1';
+const SDK_VERSION = '0.11.0';
 
 type Query = Record<string, string | number | boolean | undefined>;
 
@@ -111,7 +119,8 @@ function withQuery(path: string, query?: Query): string {
 
 /**
  * Saturday API client: fueling prescriptions (carbohydrate, sodium and fluid) for endurance
- * sessions, sized to each athlete.
+ * sessions, sized to each athlete. A test key (`sk_test_` or `cp_test_`) reaches the sandbox
+ * (`https://test-api.saturday.fit`) without setting `baseUrl`.
  *
  * @example
  * ```typescript
@@ -180,7 +189,7 @@ export class Saturday {
     }
     this.config = {
       apiKey: config.apiKey,
-      baseUrl: (config.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, ''),
+      baseUrl: (config.baseUrl || defaultBaseUrlFor(config.apiKey)).replace(/\/+$/, ''),
       timeout: config.timeout ?? DEFAULT_TIMEOUT,
       maxRetries: config.maxRetries ?? DEFAULT_MAX_RETRIES,
       bearerToken: config.bearerToken,
@@ -203,8 +212,9 @@ export class Saturday {
 
   /**
    * Send an authenticated request, retrying up to `maxRetries` times where a retry can succeed:
-   * a 429 throttle or short pacing wait (see `RateLimitError.retryable`), and a 5xx after its
-   * `Retry-After` or 1, 2 and 4 seconds, except on a POST that creates or changes a record. Daily
+   * a 429 throttle or short pacing wait (see `RateLimitError.retryable`), and a 5xx, a timeout or a
+   * connection that got no answer after its `Retry-After` or 1, 2 and 4 seconds, except on a POST
+   * that creates or changes a record. Daily
    * ceilings, blocks, waits over 30 seconds and every other 4xx throw at once.
    */
   async request<R>(method: string, path: string, body?: unknown, responseType: 'json' | 'arrayBuffer' = 'json'): Promise<R> {
@@ -242,14 +252,32 @@ export class Saturday {
         if (response.ok) {
           if (response.status === 204) return undefined as R;
           if (responseType === 'arrayBuffer') return await response.arrayBuffer() as R;
-          return await response.json() as R;
+          try {
+            return await response.json() as R;
+          } catch (parseError) {
+            if ((parseError as Error)?.name !== 'SyntaxError') throw parseError;
+            // A 2xx that is not JSON (a proxy's or captive portal's HTML page) is not the API's answer.
+            throw new SaturdayError(response.status, {
+              type: 'api_error',
+              code: 'invalid_response',
+              message: `Expected a JSON response but got ${response.headers.get('Content-Type') || 'no content type'} (HTTP ${response.status})`,
+              request_id: response.headers.get('X-Request-ID') ?? undefined,
+            });
+          }
         }
 
         const errorBody: any = await response.json().catch((error: unknown) => {
           if ((error as Error)?.name === 'AbortError') throw error;
           return { error: { type: 'api_error', code: 'unknown', message: `HTTP ${response.status}` } };
         });
-        const error = this.mapError(response.status, errorDetailFor(response.status, errorBody), response.headers);
+        const detail = errorDetailFor(response.status, errorBody);
+        // The API sends X-Request-ID on every response; fall back to that header when an error
+        // body has no request_id (such as a gateway 502 page).
+        if (detail.request_id === undefined) {
+          const headerRequestId = response.headers.get('X-Request-ID');
+          if (headerRequestId) detail.request_id = headerRequestId;
+        }
+        const error = this.mapError(response.status, detail, response.headers);
         lastError = error;
 
         if (error instanceof RateLimitError) {
@@ -263,23 +291,30 @@ export class Saturday {
         }
       } catch (e) {
         if (e instanceof SaturdayError) throw e;
+        let transportError: SaturdayError;
         if ((e as Error).name === 'AbortError') {
-          throw new SaturdayError(0, {
+          transportError = new SaturdayError(0, {
             type: 'api_error',
             code: 'timeout',
             message: `Request timed out after ${this.config.timeout}ms`,
           });
-        }
-        if (e instanceof TypeError) {
+        } else if (e instanceof TypeError) {
           // fetch rejects with a TypeError when the request never got an answer (DNS, refused, reset).
           const cause = (e as { cause?: { message?: string } }).cause?.message;
-          throw new SaturdayError(0, {
+          transportError = new SaturdayError(0, {
             type: 'api_error',
             code: 'connection_error',
             message: cause ? `${e.message}: ${cause}` : e.message,
           });
+        } else {
+          throw e;
         }
-        throw e;
+        // A dropped connection or a timeout is retried, with the 5xx backoff, wherever a repeat
+        // cannot make a second record. A POST that creates or changes one is returned at once,
+        // since the server may have done the write.
+        if (!retrySafeOnServerError(method, path)) throw transportError;
+        lastError = transportError;
+        retryDelayMs = Math.min(Math.pow(2, attempt), MAX_RETRY_WAIT_SECONDS) * 1000;
       } finally {
         clearTimeout(timeoutId);
       }
@@ -298,7 +333,11 @@ export class Saturday {
       case 401:
         return new AuthenticationError(detail);
       case 403:
-        return new PermissionError(detail);
+        // A revoked key or suspended account answers 403 with type authentication_error because
+        // the credential itself was refused.
+        return detail.type === 'authentication_error'
+          ? new AuthenticationError(detail, 403)
+          : new PermissionError(detail);
       case 404:
         return new NotFoundError(detail);
       case 409:

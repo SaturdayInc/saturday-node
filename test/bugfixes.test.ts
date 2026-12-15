@@ -52,8 +52,8 @@ describe('empty and non-string path ids are rejected before any request', () => 
     await client.athletes.get('0');
     await client.athletes.get('a.b');
     expect(fetchMock.mock.calls.map(c => c[0])).toEqual([
-      'https://api.saturday.fit/v1/athletes/0',
-      'https://api.saturday.fit/v1/athletes/a.b',
+      'https://test-api.saturday.fit/v1/athletes/0',
+      'https://test-api.saturday.fit/v1/athletes/a.b',
     ]);
   });
 });
@@ -69,8 +69,8 @@ describe('coach roster windows are query-encoded', () => {
     await client.coach.roster({ window: '7&admin=1' as never });
     await client.coach.rosterDigest({ window: '7#x' as never });
     expect(fetchMock.mock.calls.map(c => c[0])).toEqual([
-      'https://api.saturday.fit/v1/coach/roster?window=7%26admin%3D1',
-      'https://api.saturday.fit/v1/coach/roster/digest?window=7%23x',
+      'https://test-api.saturday.fit/v1/coach/roster?window=7%26admin%3D1',
+      'https://test-api.saturday.fit/v1/coach/roster/digest?window=7%23x',
     ]);
   });
 
@@ -81,15 +81,15 @@ describe('coach roster windows are query-encoded', () => {
     await client.coach.roster({ window: 14 });
     await client.coach.rosterDigest();
     expect(fetchMock.mock.calls.map(c => c[0])).toEqual([
-      'https://api.saturday.fit/v1/coach/roster?window=14',
-      'https://api.saturday.fit/v1/coach/roster/digest',
+      'https://test-api.saturday.fit/v1/coach/roster?window=14',
+      'https://test-api.saturday.fit/v1/coach/roster/digest',
     ]);
   });
 });
 
 describe('request() requires a path starting with a slash', () => {
   // Before the fix, request('GET', 'v1/health') concatenated baseUrl and
-  // path into https://api.saturday.fitv1/health (a different host) and sent
+  // path into https://test-api.saturday.fitv1/health (a different host) and sent
   // the Authorization header there. An empty path requested the bare base URL.
   it.each([['v1/health'], ['']])('refuses path %j without calling fetch', async path => {
     const fetchMock = jest.fn().mockImplementation(async () => Response.json({ ok: true }));
@@ -106,7 +106,7 @@ describe('request() requires a path starting with a slash', () => {
     global.fetch = fetchMock;
     const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
     await expect(client.request('GET', '/v1/health')).resolves.toEqual({ ok: true });
-    expect(fetchMock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/health');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/health');
   });
 });
 
@@ -127,7 +127,7 @@ describe('the constructor validates baseUrl like the other options', () => {
     await new Saturday({ apiKey: 'sk_test_fake', baseUrl: '', maxRetries: 0 }).meta.health();
     await new Saturday({ apiKey: 'sk_test_fake', baseUrl: 'https://example.test/api/', maxRetries: 0 }).meta.health();
     expect(fetchMock.mock.calls.map(c => c[0])).toEqual([
-      'https://api.saturday.fit/v1/health',
+      'https://test-api.saturday.fit/v1/health',
       'https://example.test/api/v1/health',
     ]);
   });

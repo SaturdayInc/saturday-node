@@ -40,10 +40,14 @@ export class SaturdayError extends Error {
   }
 }
 
-/** 401: the key or token is missing, invalid, revoked, or for the other environment. */
+/**
+ * The key or token was refused: 401 when it is missing, invalid or for the other environment
+ * (`invalid_api_key`), and 403 with type `authentication_error` when it has been revoked or the
+ * account is suspended (`api_key_revoked`). Read `status` and `code` to tell them apart.
+ */
 export class AuthenticationError extends SaturdayError {
-  constructor(error: SaturdayErrorDetail) {
-    super(401, error);
+  constructor(error: SaturdayErrorDetail, status = 401) {
+    super(status, error);
     this.name = 'AuthenticationError';
   }
 }

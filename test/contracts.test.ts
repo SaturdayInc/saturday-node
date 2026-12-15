@@ -157,7 +157,7 @@ it.each(['import_plain', 'import_calculated', 'import_calc_failed', 'import_all_
     const activities: ImportActivityRequest[] = [{ type: 'bike', duration_min: 120, external_id: 'partner-act' }];
     const result = await client.activities.importActivities('ath_1', activities);
     expect(result).toEqual(fixtures[name]);
-    expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes/ath_1/activities/import');
+    expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes/ath_1/activities/import');
     expect(JSON.parse(mock.mock.calls[0][1].body)).toEqual({ activities });
   },
 );
@@ -189,12 +189,12 @@ it.each(['list_athletes_next', 'list_athletes_empty', 'list_activities_next', 'l
   const path = athletes ? '/v1/athletes' : '/v1/athletes/ath_1/activities';
   const result = athletes ? await client.athletes.list() : await client.activities.list('ath_1');
   expect(result).toEqual(payload);
-  expect(mock.mock.calls[0][0]).toBe(`https://api.saturday.fit${path}`);
+  expect(mock.mock.calls[0][0]).toBe(`https://test-api.saturday.fit${path}`);
   expect(mock.mock.calls[0][1].method).toBe('GET');
   const options = { limit: 1, cursor: '1700000000' };
   const paged = athletes ? await client.athletes.list(options) : await client.activities.list('ath_1', options);
   expect(paged).toEqual(payload);
-  expect(mock.mock.calls[1][0]).toBe(`https://api.saturday.fit${path}?limit=1&cursor=1700000000`);
+  expect(mock.mock.calls[1][0]).toBe(`https://test-api.saturday.fit${path}?limit=1&cursor=1700000000`);
 });
 
 it.each(['settings_full', 'settings_empty', 'settings_updated'])('preserves raw %s and sends the explicit flat settings payload', async name => {
@@ -206,7 +206,7 @@ it.each(['settings_full', 'settings_empty', 'settings_updated'])('preserves raw 
   const settings = { sweat_level: 5, gut_distress: false };
   expect(await client.athletes.updateSettings('ath_1', settings)).toEqual(payload);
   expect(mock).toHaveBeenCalledTimes(2);
-  expect(mock.mock.calls[1][0]).toBe('https://api.saturday.fit/v1/athletes/ath_1/settings');
+  expect(mock.mock.calls[1][0]).toBe('https://test-api.saturday.fit/v1/athletes/ath_1/settings');
   expect(mock.mock.calls[1][1].method).toBe('PATCH');
   expect(JSON.parse(mock.mock.calls[1][1].body)).toEqual(settings);
 });
@@ -229,7 +229,7 @@ it.each([
   const fn = (client.coach as unknown as Record<string, (arg?: unknown) => Promise<unknown>>)[method];
   const result = params === undefined ? await fn.call(client.coach) : await fn.call(client.coach, params);
   expect(result).toEqual(payload);
-  expect(mock.mock.calls[0][0]).toBe(`https://api.saturday.fit${path}`);
+  expect(mock.mock.calls[0][0]).toBe(`https://test-api.saturday.fit${path}`);
   expect(mock.mock.calls[0][1].method).toBe('GET');
 });
 
@@ -240,7 +240,7 @@ it.each(['fueling_profile_on', 'fueling_profile_off', 'fueling_profile_not_linke
   const client = new Saturday({ apiKey: 'sk_test_fixture', maxRetries: 0 });
   const result = await client.athletes.getFuelingProfile('ath_1');
   expect(result).toEqual(payload);
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes/ath_1/fueling-profile');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes/ath_1/fueling-profile');
   expect(mock.mock.calls[0][1].method).toBe('GET');
   expect(mock.mock.calls[0][1].body).toBeUndefined();
 });
@@ -276,7 +276,7 @@ it.each([
   const mock = jest.fn().mockResolvedValue(Response.json({ ok: true }));
   global.fetch = mock;
   await call(new Saturday({ apiKey: 'sk_test_fixture', maxRetries: 0 }));
-  expect(mock.mock.calls[0][0]).toBe(`https://api.saturday.fit${path}`);
+  expect(mock.mock.calls[0][0]).toBe(`https://test-api.saturday.fit${path}`);
   expect(mock.mock.calls[0][1].method).toBe(method);
   const sent = mock.mock.calls[0][1].body;
   expect(sent === undefined ? undefined : JSON.parse(sent)).toEqual(body);
@@ -389,7 +389,7 @@ it.each([
   const mock = jest.fn().mockResolvedValue(Response.json({ ok: true }));
   global.fetch = mock;
   await call(new Saturday({ apiKey: 'sk_test_fixture', maxRetries: 0 }));
-  expect(mock.mock.calls[0][0]).toBe(`https://api.saturday.fit${path}`);
+  expect(mock.mock.calls[0][0]).toBe(`https://test-api.saturday.fit${path}`);
   expect(mock.mock.calls[0][1].method).toBe(method);
   const sent = mock.mock.calls[0][1].body;
   expect(sent === undefined ? undefined : JSON.parse(sent)).toEqual(body);
@@ -404,10 +404,10 @@ it('athletes.list sends profileComplete as profile_complete, true and false alik
   await client.athletes.list({ profileComplete: true });
   await client.athletes.list({ profileComplete: false });
   await client.athletes.list({ limit: 5, cursor: '1700000000', externalId: 'user-42', profileComplete: true });
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes?profile_complete=true');
-  expect(mock.mock.calls[1][0]).toBe('https://api.saturday.fit/v1/athletes?profile_complete=false');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes?profile_complete=true');
+  expect(mock.mock.calls[1][0]).toBe('https://test-api.saturday.fit/v1/athletes?profile_complete=false');
   expect(mock.mock.calls[2][0]).toBe(
-    'https://api.saturday.fit/v1/athletes?limit=5&cursor=1700000000&external_id=user-42&profile_complete=true',
+    'https://test-api.saturday.fit/v1/athletes?limit=5&cursor=1700000000&external_id=user-42&profile_complete=true',
   );
 });
 
@@ -418,9 +418,9 @@ it('partner usage sends the from and to dates it is given', async () => {
   await client.partner.usage({ from: '2026-11-01', to: '2026-11-07' });
   await client.partner.usageDaily({ from: '2026-11-01', to: '2026-11-07' });
   await client.partner.usage({ from: '2026-11-01' });
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/partner/usage?from=2026-11-01&to=2026-11-07');
-  expect(mock.mock.calls[1][0]).toBe('https://api.saturday.fit/v1/partner/usage/daily?from=2026-11-01&to=2026-11-07');
-  expect(mock.mock.calls[2][0]).toBe('https://api.saturday.fit/v1/partner/usage?from=2026-11-01');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/partner/usage?from=2026-11-01&to=2026-11-07');
+  expect(mock.mock.calls[1][0]).toBe('https://test-api.saturday.fit/v1/partner/usage/daily?from=2026-11-01&to=2026-11-07');
+  expect(mock.mock.calls[2][0]).toBe('https://test-api.saturday.fit/v1/partner/usage?from=2026-11-01');
 });
 
 it('walks two athlete pages by feeding next_cursor back as cursor to has_more false', async () => {
@@ -441,8 +441,8 @@ it('walks two athlete pages by feeding next_cursor back as cursor to has_more fa
   expect(first.pagination.has_more).toBe(true);
   const second = await client.athletes.list({ limit: 1, cursor: first.pagination.next_cursor });
   expect(second.pagination.has_more).toBe(false);
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes?limit=1');
-  expect(mock.mock.calls[1][0]).toBe('https://api.saturday.fit/v1/athletes?limit=1&cursor=1700000000');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes?limit=1');
+  expect(mock.mock.calls[1][0]).toBe('https://test-api.saturday.fit/v1/athletes?limit=1&cursor=1700000000');
 });
 
 it('walks two ledger pages by feeding the top-level next_cursor back as cursor', async () => {
@@ -456,8 +456,8 @@ it('walks two ledger pages by feeding the top-level next_cursor back as cursor',
   const first = await client.coach.ledger({ limit: 1 }) as unknown as { next_cursor?: string };
   const second = await client.coach.ledger({ limit: 1, cursor: first.next_cursor });
   expect(second).toEqual(page2);
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/coach/billing/ledger?limit=1');
-  expect(mock.mock.calls[1][0]).toBe('https://api.saturday.fit/v1/coach/billing/ledger?limit=1&cursor=1749480000000');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/coach/billing/ledger?limit=1');
+  expect(mock.mock.calls[1][0]).toBe('https://test-api.saturday.fit/v1/coach/billing/ledger?limit=1&cursor=1749480000000');
 });
 
 it('sends an arbitrary cursor verbatim (form-encoded) for the API to judge', async () => {
@@ -467,7 +467,7 @@ it('sends an arbitrary cursor verbatim (form-encoded) for the API to judge', asy
   global.fetch = mock;
   const client = new Saturday({ apiKey: 'sk_test_fixture', maxRetries: 0 });
   await client.athletes.list({ cursor: 'not a/cursor' });
-  expect(mock.mock.calls[0][0]).toBe('https://api.saturday.fit/v1/athletes?cursor=not+a%2Fcursor');
+  expect(mock.mock.calls[0][0]).toBe('https://test-api.saturday.fit/v1/athletes?cursor=not+a%2Fcursor');
 });
 
 it('the shared profile fixture carries every shared answer and the unshared ones carry none', () => {

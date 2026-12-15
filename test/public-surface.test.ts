@@ -22,7 +22,7 @@ const live = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'live.json'), '
 const contracts = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'contracts.json'), 'utf8'));
 const pkgVersion = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')).version;
 const liveBody = (key: string): unknown => live[key].body;
-const BASE = 'https://api.saturday.fit';
+const BASE = 'https://test-api.saturday.fit';
 const originalFetch = global.fetch;
 afterEach(() => { global.fetch = originalFetch; });
 
