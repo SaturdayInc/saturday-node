@@ -1931,6 +1931,8 @@ export interface CoachSeatState {
   /** Coach-paid athletes whose seat starts billing when the time they paid for on their own Monthly plan runs out; not in `coach_paid_count` until then. */
   pending_coach_paid_count: number;
   next_athlete_price_cents: number;
+  /** Athletes counted toward the volume discount: included seats in use plus `coach_paid_count`. Athletes in `pending_coach_paid_count` are left out. */
+  volume_athlete_count: number;
   volume_tier: number;
   volume_discount_pct: number;
   total_monthly_cents: number;
