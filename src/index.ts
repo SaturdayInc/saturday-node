@@ -46,6 +46,7 @@ export type {
   TrialMetadata,
   NutritionCalculateResponse,
   LegPrescription,
+  AthleteRates,
   SubscriptionCTA,
   Precision,
   MissingField,
