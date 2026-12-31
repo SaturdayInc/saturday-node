@@ -390,7 +390,7 @@ class NutritionResource {
     return this.client.request('POST', '/v1/nutrition/products/compare', req);
   }
 
-  /** Read a nutrition label from one or more photos. */
+  /** Read a nutrition label from up to 10 photos. A key that comes with paid Saturday access can call this. */
   extract(req: T.NutritionExtractRequest): Promise<T.NutritionExtractResponse> {
     return this.client.request('POST', '/v1/nutrition/extract', req);
   }
@@ -428,8 +428,8 @@ class AthletesResource {
   }
 
   /**
-   * Delete the athlete and everything stored under them in your account (activities,
-   * prescriptions, consent records). For a right-to-erasure request use `erase`.
+   * Delete the athlete and their stored data, freeing a roster place. A started trial still counts.
+   * For a right-to-erasure request use `erase`.
    */
   delete(athleteId: string): Promise<void> {
     return this.client.request('DELETE', `/v1/athletes/${seg(athleteId)}`);

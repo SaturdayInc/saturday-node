@@ -393,7 +393,7 @@ export interface PlanBasis {
 /** `POST /v1/nutrition/extract`: read a nutrition label from photos. Send `image_base64` or `images_base64`. */
 export interface NutritionExtractRequest {
   image_base64?: string;
-  /** Up to the label's front and back panels, base64 without a data-URL prefix. */
+  /** Up to 10 photos of one product, as raw base64. A nonempty list takes precedence over image_base64. */
   images_base64?: string[];
   barcode?: string;
   label_region?: string;
@@ -818,7 +818,8 @@ export interface AthleteSettings {
   fitness_level?: number;
   carb_experience?: CarbExperience;
   usual_carb_consumption?: UsualCarbConsumption;
-  /** A write takes 50 to 150 g/hr in steps of 10, or 0 to clear it; any other value is refused with 400 out_of_range. */
+  /** Send 50 to 150 g/hr in steps of 10, or 0 to clear the stored override.
+   * Other integers return 400 out_of_range. */
   carb_upper_limit_override?: number;
   muscle_cramps?: boolean;
   gut_distress?: boolean;
