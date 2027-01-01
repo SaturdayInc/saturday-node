@@ -105,7 +105,7 @@ export class WebhookSignatureError extends Error {
 }
 
 export interface VerifyWebhookOptions {
-  /** Largest allowed distance between the header's `t` and now, in seconds. Defaults to 300. */
+  /** Largest allowed distance between the header's `t` and now, in seconds. Defaults to 300. 0 turns the check off, so an old delivery sent again passes. */
   toleranceSeconds?: number;
   /** The current time in Unix seconds, for tests. Defaults to the clock. */
   now?: number;

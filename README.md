@@ -281,7 +281,7 @@ function onDelivery(rawBody: Buffer, signatureHeader: string | undefined, secret
 console.log(onDelivery(Buffer.from('{}'), undefined, 'secret'));
 ```
 
-See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the signing scheme.
+See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events and the signing scheme.
 
 ## Coach alert rules
 
@@ -380,7 +380,7 @@ function onSharingEvent(event: ProfileSharingChangedEvent | FuelingProfileUpdate
 }
 ```
 
-Guide: [Reading an athlete's fueling profile](https://docs.saturday.fit/guides/fueling-profile).
+`value` is `null` when the athlete has not answered that question in the app. `calculations_use` says where the value Saturday's calculations use comes from: `partner` (yours), `saturday_app`, or `default`. Guide: [Reading an athlete's fueling profile](https://docs.saturday.fit/guides/fueling-profile).
 
 ## Tests
 
