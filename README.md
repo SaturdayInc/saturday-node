@@ -11,15 +11,17 @@ The official TypeScript and Node.js client for the [Saturday API](https://docs.s
 npm install @saturdayinc/sdk
 ```
 
-Node.js 18 or later. No runtime dependencies.
+Node.js 18 or later. No runtime dependencies. To type-check your code, `npm install --save-dev typescript @types/node` and set `"types": ["node"]` in your `tsconfig.json`.
+
+The examples use top-level `await`, so run them as ES modules: save each as an `.mts` file, or set `"type": "module"` in your `package.json`.
 
 ## Get a key
 
-A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is shown once and emailed to you. A new key gives you 10 roster places. Deleting an athlete frees their place immediately. Any trial they started still counts toward your trial allowance. For more places, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
+A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is a live key (`sk_live_`), shown once and emailed to you. saturday.fit/api makes no test key: to build against the sandbox, write to [api@saturday.fit](mailto:api@saturday.fit) for an `sk_test_` key. A new key gives you 10 roster places. Deleting an athlete frees their place immediately. Any trial they started still counts toward your trial allowance. For more places, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
 
 ## Quick start
 
-Create an athlete with a complete profile, then calculate a session for them. Use an `sk_test_` key while you build; a test key reaches the sandbox (`https://test-api.saturday.fit`) without setting `baseUrl`.
+Create an athlete with a complete profile, then calculate a session for them. The client picks the host from your key: a live key calls production (`https://api.saturday.fit`) and a test key calls the sandbox (`https://test-api.saturday.fit`).
 
 ```typescript
 import Saturday from '@saturdayinc/sdk';
@@ -63,6 +65,15 @@ if (plan.precision?.profile_complete) {
 }
 for (const warning of plan.safety.warnings ?? []) console.log(warning);
 ```
+
+Save it as `quickstart.mts` and run it:
+
+```bash
+export SATURDAY_API_KEY="sk_live_..."
+npx tsx quickstart.mts
+```
+
+Run it a second time and `create` throws a `ConflictError`, because `user-42` exists. [Your own athlete ids](#your-own-athlete-ids) shows a create you can repeat.
 
 Show `plan.attribution` wherever you show the numbers, and show every safety warning.
 
@@ -326,7 +337,7 @@ A `RateLimitError`'s `code` says which limit was hit:
 | `distinct_lookup_daily_limit_reached` | Your daily budget of distinct product lookups; repeat lookups keep working | Same |
 | `simulated_subscriber_daily_limit_reached` | Test environment: your key has marked its day's athletes with `testing.simulateSubscription`; athletes already marked keep their simulated subscription | Same |
 
-A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, inference, prep and export `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
+A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, label-reading, inference, prep, export and onboarding-link `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
 
 ## Configuration
 
@@ -353,7 +364,7 @@ An athlete who connects their Saturday account to your athlete record can share 
 ```typescript
 import Saturday, { type FuelingProfileUpdatedEvent, type ProfileSharingChangedEvent } from '@saturdayinc/sdk';
 
-const saturday = new Saturday({ apiKey: 'sk_live_...' });
+const saturday = new Saturday({ apiKey: process.env.SATURDAY_API_KEY! });
 const fueling = await saturday.athletes.getFuelingProfile('ATHLETE_ID');
 if (fueling.sharing === 'on') {
   const sweat = fueling.profile.sweat_level;

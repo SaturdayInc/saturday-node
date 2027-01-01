@@ -14,7 +14,11 @@ export interface SaturdayConfig {
   /** Per-attempt timeout including the response body read, in milliseconds. Defaults to 30000. */
   timeout?: number;
 
-  /** Maximum retries for throttled or briefly paced 429s and for 5xx responses. Defaults to 3; 0 disables retries. */
+  /**
+   * Retries for throttled or briefly paced 429s, 5xx responses, timeouts and connections that got no
+   * answer (the last three not on a POST that creates or changes a record). Defaults to 3; 0
+   * disables retries.
+   */
   maxRetries?: number;
 
   /** OAuth2 access token for athlete-delegated access. Sent in place of `apiKey` when set. */

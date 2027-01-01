@@ -76,3 +76,11 @@ it('lists every public method in the README resource table', () => {
   ] as const);
   expect(Object.fromEntries(rows)).toEqual(Object.fromEntries(methods));
 });
+
+it('the quick start refuses a second run with ConflictError, as the README says', async () => {
+  global.fetch = jest.fn().mockResolvedValue(Response.json(
+    { error: { type: 'invalid_request', code: 'athlete_exists', message: 'Exists.', athlete_id: 'ath_1' } }, { status: 409 }));
+  const execute = new AsyncFunction('require', 'exports', 'console', 'process', javascript);
+  await expect(execute(() => sdk, {}, { log: jest.fn() }, { env: { SATURDAY_API_KEY: 'sk_test_fake' } }))
+    .rejects.toBeInstanceOf(sdk.ConflictError);
+});
