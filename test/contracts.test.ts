@@ -323,6 +323,8 @@ it.each([
     'GET', '/v1/partner/api-keys', undefined],
   ['partner.createApiKey', (c: Saturday) => c.partner.createApiKey('ci-key'),
     'POST', '/v1/partner/api-keys', { name: 'ci-key' }],
+  ['partner.createApiKey with an environment', (c: Saturday) => c.partner.createApiKey('ci-key', { environment: 'test' }),
+    'POST', '/v1/partner/api-keys', { name: 'ci-key', environment: 'test' }],
   ['partner.createApiKey with scopes', (c: Saturday) => c.partner.createApiKey('ci-key', { scopes: ['read'] }),
     'POST', '/v1/partner/api-keys', { name: 'ci-key', scopes: ['read'] }],
   ['partner.revokeApiKey', (c: Saturday) => c.partner.revokeApiKey('key_1'),

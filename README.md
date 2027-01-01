@@ -11,15 +11,17 @@ The official TypeScript and Node.js client for the [Saturday API](https://docs.s
 npm install @saturdayinc/sdk
 ```
 
-Node.js 18 or later. No runtime dependencies.
+Node.js 18 or later. No runtime dependencies. To type-check your code, `npm install --save-dev typescript @types/node` and set `"types": ["node"]` in your `tsconfig.json`.
+
+The examples use top-level `await`, so run them as ES modules: save each as an `.mts` file, or set `"type": "module"` in your `package.json`.
 
 ## Get a key
 
-A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is shown once and emailed to you. A new key gives you 10 roster places. Deleting an athlete frees their place immediately. Any trial they started still counts toward your trial allowance. For more places, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
+A key comes with any paid Saturday plan, member or coach: sign in at [saturday.fit/api](https://saturday.fit/api) to make yours. It is a live key (`sk_live_`), shown once and emailed to you. saturday.fit/api makes no test key: to build against the sandbox, write to [api@saturday.fit](mailto:api@saturday.fit) for an `sk_test_` key. A new key gives you 10 roster places. Deleting an athlete frees their place immediately. Any trial they started still counts toward your trial allowance. For more places, write to [api@saturday.fit](mailto:api@saturday.fit) about what you're building. Platform partners get keys with their agreement.
 
 ## Quick start
 
-Create an athlete with a complete profile, then calculate a session for them. Use an `sk_test_` key while you build; a test key reaches the sandbox (`https://test-api.saturday.fit`) without setting `baseUrl`.
+Create an athlete with a complete profile, then calculate a session for them. The client picks the host from your key: a live key calls production (`https://api.saturday.fit`) and a test key calls the sandbox (`https://test-api.saturday.fit`).
 
 ```typescript
 import Saturday from '@saturdayinc/sdk';
@@ -63,6 +65,15 @@ if (plan.precision?.profile_complete) {
 }
 for (const warning of plan.safety.warnings ?? []) console.log(warning);
 ```
+
+Save it as `quickstart.mts` and run it:
+
+```bash
+export SATURDAY_API_KEY="sk_live_..."
+npx tsx quickstart.mts
+```
+
+Run it a second time and `create` throws a `ConflictError`, because `user-42` exists. [Your own athlete ids](#your-own-athlete-ids) shows a create you can repeat.
 
 Show `plan.attribution` wherever you show the numbers, and show every safety warning.
 
@@ -194,7 +205,7 @@ for (const leg of prep.legs ?? []) console.log(leg.activity_type, leg.products.l
 | Resource | Methods |
 |----------|---------|
 | `saturday.nutrition` | `calculate`, `batchCalculate`, `productFit`, `compareProducts`, `extract` |
-| `saturday.athletes` | `create`, `get`, `list`, `update`, `delete`, `getSettings`, `updateSettings`, `getFuelingProfile`, `batchCreate`, `export`, `erase`, `listConsent`, `recordConsent`, `revokeConsent` |
+| `saturday.athletes` | `create`, `get`, `list`, `update`, `delete`, `getSettings`, `updateSettings`, `getFuelingProfile`, `createOnboardingLink`, `batchCreate`, `export`, `erase`, `listConsent`, `recordConsent`, `revokeConsent` |
 | `saturday.activities` | `create`, `get`, `list`, `update`, `delete`, `calculatePrescription`, `getPrescription`, `prep`, `importActivities`, `submitFeedback` |
 | `saturday.onboarding` | `questions` |
 | `saturday.reference` | `activityTypes`, `settingsSchema` |
@@ -204,8 +215,8 @@ for (const leg of prep.legs ?? []) console.log(leg.activity_type, leg.products.l
 | `saturday.organizations` | `create`, `list`, `get`, `update`, `addMember`, `listMembers`, `removeMember`, `setOffer`, `getOffer`, `deleteOffer`, `createSubscription`, `listSubscriptions`, `updateSubscription`, `addLicenses`, `listLicenses`, `removeLicense` |
 | `saturday.testing` | `simulateSubscription` (test keys only) |
 | `saturday.meta` | `discovery`, `errors`, `health` |
-| `saturday.knowledge` | `search`, `listTopics`, `getArticle` (early access) |
-| `saturday.coach` | Roster reads, alert and report configuration, coach webhooks and billing reads, with a coach key |
+| `saturday.knowledge` | `search`, `listTopics`, `getArticle` (behind a feature gate) |
+| `saturday.coach` | `roster`, `rosterDigest`, `fuelingRollup`, `report`, `reportPdf`, `sessionDetail`, `getNotificationRules`, `setNotificationRules`, `applyPreset`, `getReportSettings`, `setReportSettings`, `listWebhooks`, `registerWebhook`, `deleteWebhook`, `disableWebhook`, `enableWebhook`, `seatState`, `ledger`, `tierStatus`, `connectSummary`, `connectEarnings`, `connectTransactions`, `connectArrangements` (with a coach key) |
 
 Every method returns the API's JSON as typed. Lists keep their array under its name (`athletes`, `activities`) with `pagination.next_cursor` to pass back as `cursor`. Batch responses keep request order with failed items left out; match a failure to your input by `errors[].index`.
 
@@ -215,7 +226,9 @@ Every timestamp a partner key receives is a number of Unix seconds: on athletes,
 
 To bring in an athlete's workouts from another platform, send them with `activities.importActivities`: Saturday no longer takes a platform's access token from you.
 
-A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `403` with code `feature_alpha` (`PermissionError`); ask api@saturday.fit to open it.
+`nutrition.extract` reads a nutrition label from photos of one product: one in `image_base64`, or up to 10 in `images_base64`, as raw base64 in a body of at most 1 MiB. When the answer has `rejected` or `unsupported` true, show `rejection_reason` or `unsupported_message`. See [Read a nutrition label](https://docs.saturday.fit/guides/prep-and-products#read-a-nutrition-label).
+
+A key you make at saturday.fit/api has every calculation, prep, inference and label-reading route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `404` (`NotFoundError`) while the feature is in stealth, or `403` with code `feature_alpha` (`PermissionError`) while it is in alpha. Write to api@saturday.fit to ask about access.
 
 ## Your own athlete ids
 
@@ -268,9 +281,11 @@ function onDelivery(rawBody: Buffer, signatureHeader: string | undefined, secret
 console.log(onDelivery(Buffer.from('{}'), undefined, 'secret'));
 ```
 
-See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the signing scheme.
+See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the events and the signing scheme.
 
 ## Coach alert rules
+
+Coach API keys are closed for now: a `cp_` key is refused with a `PermissionError` (403, code `coach_keys_closed`). Write to [api@saturday.fit](mailto:api@saturday.fit) to ask about access.
 
 If the coach's tier drops below Pro Coach, a coach request with a valid OAuth access token raises `NotFoundError` (HTTP 404, type `not_found_error`, code `resource_not_found`).
 
@@ -286,7 +301,7 @@ await coach.coach.setNotificationRules('overall', { ...rules, hourly_cap: { enab
 
 ## Errors, retries and limits
 
-Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionError` (403: `feature_alpha`; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429).
+Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400 or 422, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionError` (403: `feature_alpha`; `insufficient_scope` when the key's scopes don't permit the request; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit; `coach_keys_closed` for a coach key), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429). Any other status is a plain `SaturdayError`: 410 (type `invalid_request`), a 5xx, a 2xx that is not JSON (code `invalid_response`), and 0 for a request that got no answer.
 
 ```typescript
 import Saturday, { RateLimitError, ValidationError } from '@saturdayinc/sdk';
@@ -322,7 +337,7 @@ A `RateLimitError`'s `code` says which limit was hit:
 | `distinct_lookup_daily_limit_reached` | Your daily budget of distinct product lookups; repeat lookups keep working | Same |
 | `simulated_subscriber_daily_limit_reached` | Test environment: your key has marked its day's athletes with `testing.simulateSubscription`; athletes already marked keep their simulated subscription | Same |
 
-A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, inference, prep and export `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
+A 5xx, a timeout, or a connection that got no answer (`status` 0, code `timeout` or `connection_error`) is retried after its `Retry-After` (usually 5 seconds) or after 1 s, 2 s and 4 s, up to `maxRetries` times, except on a `POST` that creates or changes a record (an athlete, an activity, an import, a webhook), since the server may have done the write; the calculation, product, label-reading, inference, prep, export and onboarding-link `POST`s are retried. The client never sleeps longer than 30 seconds inside one call. `saturday.partner.get()` shows your limits and `saturday.partner.usage()` what you have used.
 
 ## Configuration
 
@@ -340,7 +355,7 @@ const saturday = new Saturday({
 const delegated = new Saturday({ apiKey: 'sk_live_...', bearerToken: 'eyJ...' });
 ```
 
-Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `baseUrl`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
+Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`, and are closed for now. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `baseUrl`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
 
 ## Athlete profile sharing
 
@@ -349,7 +364,7 @@ An athlete who connects their Saturday account to your athlete record can share 
 ```typescript
 import Saturday, { type FuelingProfileUpdatedEvent, type ProfileSharingChangedEvent } from '@saturdayinc/sdk';
 
-const saturday = new Saturday({ apiKey: 'sk_live_...' });
+const saturday = new Saturday({ apiKey: process.env.SATURDAY_API_KEY! });
 const fueling = await saturday.athletes.getFuelingProfile('ATHLETE_ID');
 if (fueling.sharing === 'on') {
   const sweat = fueling.profile.sweat_level;
@@ -365,7 +380,7 @@ function onSharingEvent(event: ProfileSharingChangedEvent | FuelingProfileUpdate
 }
 ```
 
-Guide: [Reading an athlete's fueling profile](https://docs.saturday.fit/guides/fueling-profile).
+`value` is `null` when the athlete has not answered that question in the app. `calculations_use` says where the value Saturday's calculations use comes from: `partner` (yours), `saturday_app`, or `default`. Guide: [Reading an athlete's fueling profile](https://docs.saturday.fit/guides/fueling-profile).
 
 ## Tests
 

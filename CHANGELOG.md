@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0
+
+Added:
+
+- `partner.createApiKey` takes `environment` (`live` or `test`). Left out, the key takes the environment of the host you call, as before.
+
+Changed:
+
+- `AthleteSettings` levels show the accepted values in your editor (`AppLevel`, `AppSaltiness`) and still take any `number`.
+
+Fixed:
+
+- `console.log(client)`, and logging any of its resources, no longer prints the API key or the bearer token.
+- An error answer with a string in `error`, as label reading can send, throws with that string as `message`; it said `HTTP <status>`.
+
 ## 0.12.0
 
 Added:

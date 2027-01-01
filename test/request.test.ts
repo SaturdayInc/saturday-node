@@ -127,6 +127,36 @@ it('maps 403 to PermissionError with the API code', async () => {
   expect((error as PermissionError).code).toBe('feature_alpha');
 });
 
+it('a coach call with a coach key throws PermissionError coach_keys_closed while coach keys are closed', async () => {
+  global.fetch = jest.fn().mockResolvedValue(Response.json({
+    error: { type: 'authorization_error', code: 'coach_keys_closed', message: "Coach API keys aren't available right now. Write to api@saturday.fit to ask about access." },
+  }, { status: 403 }));
+  const error = await new Saturday({ apiKey: 'cp_test_fake', maxRetries: 0 }).coach.roster().catch((value: unknown) => value);
+  expect(error).toBeInstanceOf(PermissionError);
+  expect(error).toMatchObject({ status: 403, code: 'coach_keys_closed' });
+});
+
+it.each([
+  [400, 'Send at least one photo', ValidationError],
+  [502, 'Could not read the label', SaturdayError],
+])('a %i label-reading answer with a string in error keeps its message', async (status, message, type) => {
+  global.fetch = jest.fn().mockResolvedValue(Response.json({ error: message }, { status }));
+  const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
+  const error = await client.nutrition.extract({ images_base64: [] }).catch((value: unknown) => value);
+  expect(error).toBeInstanceOf(type);
+  expect(error).toMatchObject({ status, code: 'unknown', message });
+});
+
+it('a knowledge call throws NotFoundError while the feature is in stealth', async () => {
+  global.fetch = jest.fn().mockImplementation(async () => Response.json({
+    error: { type: 'not_found_error', code: 'resource_not_found', message: 'The requested resource was not found.' },
+  }, { status: 404 }));
+  const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
+  for (const call of [client.knowledge.search({ query: 'sodium' }), client.knowledge.listTopics(), client.knowledge.getArticle('art_1')]) {
+    await expect(call).rejects.toBeInstanceOf(NotFoundError);
+  }
+});
+
 it('maps a 403 authentication_error (revoked key) to AuthenticationError with status 403', async () => {
   global.fetch = jest.fn().mockResolvedValue(Response.json({
     error: { type: 'authentication_error', code: 'api_key_revoked', message: 'This API key has been revoked.' },

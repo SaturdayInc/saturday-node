@@ -59,7 +59,7 @@ function retrySafeOnServerError(method: string, path: string): boolean {
     || /^\/v1\/athletes\/[^/]+\/activities\/[^/]+\/(calculate|prep)$/.test(bare)
     || /^\/v1\/athletes\/[^/]+\/(export|onboarding-link)$/.test(bare);
 }
-const SDK_VERSION = '0.12.0';
+const SDK_VERSION = '0.13.0';
 
 type Query = Record<string, string | number | boolean | undefined>;
 
@@ -92,6 +92,10 @@ function errorDetailFor(status: number, errorBody: unknown): T.SaturdayErrorDeta
   let raw: unknown = errorBody;
   if (raw !== null && typeof raw === 'object' && !Array.isArray(raw) && 'error' in raw) {
     raw = (raw as { error: unknown }).error;
+    // Label reading can answer with a string in `error`.
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      return { type: 'api_error', code: 'unknown', message: raw.slice(0, 200) };
+    }
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { type: 'api_error', code: 'unknown', message: `HTTP ${status}` };
@@ -158,16 +162,15 @@ export class Saturday {
   readonly webhooks: WebhooksResource;
   /** Organizations, members, offers and seat subscriptions. */
   readonly organizations: OrganizationsResource;
-  /** intervals.icu activity sync, and the status and end of the connections you supplied. */
   /** Test environment only: simulate an athlete's Saturday subscription. */
   readonly testing: TestingResource;
   /** Discovery, the error catalog and health. */
   readonly meta: MetaResource;
-  /** Knowledge base search (early access). */
+  /** Knowledge base search, behind a feature gate. */
   readonly knowledge: KnowledgeResource;
   /**
    * Coach API: roster fueling reads and the coach's alerting and report configuration.
-   * Needs a coach key (`cp_live_` or `cp_test_`) or a coach-scoped OAuth2 token.
+   * Coach API keys are closed for now: see `CoachResource`.
    */
   readonly coach: CoachResource;
 
@@ -194,6 +197,10 @@ export class Saturday {
       maxRetries: config.maxRetries ?? DEFAULT_MAX_RETRIES,
       bearerToken: config.bearerToken,
     };
+    // Kept out of console.log(client), error reporters and anything else that lists properties.
+    for (const secret of ['apiKey', 'bearerToken'] as const) {
+      Object.defineProperty(this.config, secret, { enumerable: false });
+    }
 
     this.nutrition = new NutritionResource(this);
     this.athletes = new AthletesResource(this);
@@ -390,7 +397,11 @@ class NutritionResource {
     return this.client.request('POST', '/v1/nutrition/products/compare', req);
   }
 
-  /** Read a nutrition label from up to 10 photos. A key that comes with paid Saturday access can call this. */
+  /**
+   * Read a nutrition label from photos of one product: one in `image_base64`, or up to 10 in
+   * `images_base64`, as raw base64 in a body of at most 1 MiB. When the answer has `rejected` or
+   * `unsupported` true, show `rejection_reason` or `unsupported_message`.
+   */
   extract(req: T.NutritionExtractRequest): Promise<T.NutritionExtractResponse> {
     return this.client.request('POST', '/v1/nutrition/extract', req);
   }
@@ -479,8 +490,7 @@ class AthletesResource {
    * athlete and everything stored under them are deleted (activities, prescriptions, feedback,
    * consent records, usage logs) with the athlete's link to a Saturday account. A linked athlete's
    * own Saturday account is not changed. A `SaturdayError` with status 503 and code
-   * `provider_erasure_incomplete` means a connection could not be revoked yet and nothing was
-   * deleted: call `erase` again.
+   * `provider_erasure_incomplete` means nothing was deleted yet: call `erase` again.
    */
   erase(athleteId: string): Promise<void> {
     return this.client.request('POST', `/v1/athletes/${seg(athleteId)}/delete`);
@@ -629,8 +639,11 @@ class PartnerResource {
     return this.client.request('GET', '/v1/partner/api-keys');
   }
 
-  /** Create a key. The response's `key` is shown once. */
-  createApiKey(name: string, opts?: { scopes?: string[] }): Promise<T.CreatedApiKey> {
+  /**
+   * Create a key. The response's `key` is shown once. `environment` defaults to that of the host you
+   * call; the other one is refused with a `ValidationError` of code `invalid_value`.
+   */
+  createApiKey(name: string, opts?: { scopes?: string[]; environment?: 'live' | 'test' }): Promise<T.CreatedApiKey> {
     return this.client.request('POST', '/v1/partner/api-keys', { name, ...opts });
   }
 
@@ -789,7 +802,11 @@ class MetaResource {
   }
 }
 
-/** Early access: a key without access gets 403 `feature_alpha`. */
+/**
+ * Behind a feature gate. Until knowledge is open for your key, each call throws: a `NotFoundError`
+ * (404) while the feature is in stealth, a `PermissionError` (403 `feature_alpha`) while it is in
+ * alpha. `meta.discovery()` lists the features that are out of stealth.
+ */
 class KnowledgeResource {
   constructor(private client: Saturday) {}
 
@@ -811,8 +828,12 @@ class KnowledgeResource {
  *
  * READS scope to the coach's own roster (every `athleteUid` is roster-confined;
  * a non-roster athlete returns a 404 NotFoundError). WRITES only ever touch the
- * coach's OWN config — athlete fueling data is read-only via this API. Requires
- * the Pro-Coach+ tier; a lapsed coach's reads/writes return 404.
+ * coach's OWN config — athlete fueling data is read-only via this API.
+ *
+ * Coach API keys are closed for now: a `cp_` key is refused with a `PermissionError`
+ * (`coach_keys_closed`). Write to api@saturday.fit to ask about access. The API needs Pro Coach or
+ * higher: below it, a key is refused with `coach_tier_required` and an OAuth token gets a
+ * `NotFoundError`.
  *
  * @example
  * ```typescript
