@@ -6,6 +6,10 @@ Added:
 
 - `partner.createApiKey` takes `environment` (`live` or `test`). Left out, the key takes the environment of the host you call, as before.
 
+Fixed:
+
+- `console.log(client)`, and logging any of its resources, no longer prints the API key or the bearer token.
+
 ## 0.12.0
 
 Added:

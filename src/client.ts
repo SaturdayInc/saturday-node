@@ -194,6 +194,10 @@ export class Saturday {
       maxRetries: config.maxRetries ?? DEFAULT_MAX_RETRIES,
       bearerToken: config.bearerToken,
     };
+    // Kept out of console.log(client), error reporters and anything else that lists properties.
+    for (const secret of ['apiKey', 'bearerToken'] as const) {
+      Object.defineProperty(this.config, secret, { enumerable: false });
+    }
 
     this.nutrition = new NutritionResource(this);
     this.athletes = new AthletesResource(this);
