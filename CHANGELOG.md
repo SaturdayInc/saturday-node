@@ -9,6 +9,7 @@ Added:
 Fixed:
 
 - `console.log(client)`, and logging any of its resources, no longer prints the API key or the bearer token.
+- An error answer with a string in `error`, as label reading can send, throws with that string as `message`; it said `HTTP <status>`.
 
 ## 0.12.0
 

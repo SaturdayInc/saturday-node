@@ -92,6 +92,10 @@ function errorDetailFor(status: number, errorBody: unknown): T.SaturdayErrorDeta
   let raw: unknown = errorBody;
   if (raw !== null && typeof raw === 'object' && !Array.isArray(raw) && 'error' in raw) {
     raw = (raw as { error: unknown }).error;
+    // Label reading can answer with a string in `error`.
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      return { type: 'api_error', code: 'unknown', message: raw.slice(0, 200) };
+    }
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return { type: 'api_error', code: 'unknown', message: `HTTP ${status}` };
@@ -393,7 +397,11 @@ class NutritionResource {
     return this.client.request('POST', '/v1/nutrition/products/compare', req);
   }
 
-  /** Read a nutrition label from up to 10 photos. A key that comes with paid Saturday access can call this. */
+  /**
+   * Read a nutrition label from photos of one product: one in `image_base64`, or up to 10 in
+   * `images_base64`, as raw base64 in a body of at most 1 MiB. When the answer has `rejected` or
+   * `unsupported` true, show `rejection_reason` or `unsupported_message`.
+   */
   extract(req: T.NutritionExtractRequest): Promise<T.NutritionExtractResponse> {
     return this.client.request('POST', '/v1/nutrition/extract', req);
   }
