@@ -272,6 +272,8 @@ See [Webhooks](https://docs.saturday.fit/guides/webhooks) for the signing scheme
 
 ## Coach alert rules
 
+Coach API keys are closed for now: a `cp_` key is refused with a `PermissionError` (403, code `coach_keys_closed`). Write to [api@saturday.fit](mailto:api@saturday.fit) to ask about access.
+
 If the coach's tier drops below Pro Coach, a coach request with a valid OAuth access token raises `NotFoundError` (HTTP 404, type `not_found_error`, code `resource_not_found`).
 
 `coach.setNotificationRules()` replaces the whole rule set at a scope, `channel_config` included. Read the rules first and send them back with your change: a set without `channel_config` clears it at that scope, and at the overall scope that turns the coach's email and push alerts off.
@@ -340,7 +342,7 @@ const saturday = new Saturday({
 const delegated = new Saturday({ apiKey: 'sk_live_...', bearerToken: 'eyJ...' });
 ```
 
-Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `baseUrl`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
+Partner keys start `sk_live_` or `sk_test_`; coach keys start `cp_live_` or `cp_test_`, and are closed for now. The client sends a test key to the test environment (`https://test-api.saturday.fit`) and a live key to production (`https://api.saturday.fit`) unless you set `baseUrl`; a key sent to the other environment is refused with `invalid_api_key`. In the test environment `saturday.testing.simulateSubscription(athleteId)` gives an athlete the full tier: by default up to 10 athletes a key a UTC day, each with up to 100 exact answers over 3 distinct profiles, then ranges with `simulated_limit_reached`.
 
 ## Athlete profile sharing
 

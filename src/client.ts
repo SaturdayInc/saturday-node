@@ -166,7 +166,7 @@ export class Saturday {
   readonly knowledge: KnowledgeResource;
   /**
    * Coach API: roster fueling reads and the coach's alerting and report configuration.
-   * Needs a coach key (`cp_live_` or `cp_test_`) or a coach-scoped OAuth2 token.
+   * Coach API keys are closed for now: see `CoachResource`.
    */
   readonly coach: CoachResource;
 
@@ -820,8 +820,12 @@ class KnowledgeResource {
  *
  * READS scope to the coach's own roster (every `athleteUid` is roster-confined;
  * a non-roster athlete returns a 404 NotFoundError). WRITES only ever touch the
- * coach's OWN config — athlete fueling data is read-only via this API. Requires
- * the Pro-Coach+ tier; a lapsed coach's reads/writes return 404.
+ * coach's OWN config — athlete fueling data is read-only via this API.
+ *
+ * Coach API keys are closed for now: a `cp_` key is refused with a `PermissionError`
+ * (`coach_keys_closed`). Write to api@saturday.fit to ask about access. The API needs Pro Coach or
+ * higher: below it, a key is refused with `coach_tier_required` and an OAuth token gets a
+ * `NotFoundError`.
  *
  * @example
  * ```typescript

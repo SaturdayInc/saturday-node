@@ -2,7 +2,7 @@
  * SDK configuration options.
  */
 export interface SaturdayConfig {
-  /** Your API key: a partner key (`sk_live_...` or `sk_test_...`) or a coach key (`cp_live_...` or `cp_test_...`). */
+  /** Your API key: a partner key (`sk_live_...` or `sk_test_...`) or a coach key (`cp_live_...` or `cp_test_...`; coach keys are closed for now). */
   apiKey: string;
 
   /**
