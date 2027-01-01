@@ -158,7 +158,6 @@ export class Saturday {
   readonly webhooks: WebhooksResource;
   /** Organizations, members, offers and seat subscriptions. */
   readonly organizations: OrganizationsResource;
-  /** intervals.icu activity sync, and the status and end of the connections you supplied. */
   /** Test environment only: simulate an athlete's Saturday subscription. */
   readonly testing: TestingResource;
   /** Discovery, the error catalog and health. */
@@ -483,8 +482,7 @@ class AthletesResource {
    * athlete and everything stored under them are deleted (activities, prescriptions, feedback,
    * consent records, usage logs) with the athlete's link to a Saturday account. A linked athlete's
    * own Saturday account is not changed. A `SaturdayError` with status 503 and code
-   * `provider_erasure_incomplete` means a connection could not be revoked yet and nothing was
-   * deleted: call `erase` again.
+   * `provider_erasure_incomplete` means nothing was deleted yet: call `erase` again.
    */
   erase(athleteId: string): Promise<void> {
     return this.client.request('POST', `/v1/athletes/${seg(athleteId)}/delete`);
