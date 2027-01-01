@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Added:
+
+- `partner.createApiKey` takes `environment` (`live` or `test`). Left out, the key takes the environment of the host you call, as before.
+
 ## 0.12.0
 
 Added:

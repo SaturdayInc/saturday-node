@@ -629,8 +629,11 @@ class PartnerResource {
     return this.client.request('GET', '/v1/partner/api-keys');
   }
 
-  /** Create a key. The response's `key` is shown once. */
-  createApiKey(name: string, opts?: { scopes?: string[] }): Promise<T.CreatedApiKey> {
+  /**
+   * Create a key. The response's `key` is shown once. `environment` defaults to that of the host you
+   * call; the other one is refused with a `ValidationError` of code `invalid_value`.
+   */
+  createApiKey(name: string, opts?: { scopes?: string[]; environment?: 'live' | 'test' }): Promise<T.CreatedApiKey> {
     return this.client.request('POST', '/v1/partner/api-keys', { name, ...opts });
   }
 
