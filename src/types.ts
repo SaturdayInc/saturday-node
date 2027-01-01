@@ -1663,7 +1663,7 @@ export interface SimulateSubscriptionResponse {
   request_id: string;
 }
 
-// --- Knowledge (early access) ---
+// --- Knowledge (behind a feature gate) ---
 
 export interface KnowledgeSearchRequest {
   query: string;

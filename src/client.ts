@@ -163,7 +163,7 @@ export class Saturday {
   readonly testing: TestingResource;
   /** Discovery, the error catalog and health. */
   readonly meta: MetaResource;
-  /** Knowledge base search (early access). */
+  /** Knowledge base search, behind a feature gate. */
   readonly knowledge: KnowledgeResource;
   /**
    * Coach API: roster fueling reads and the coach's alerting and report configuration.
@@ -796,7 +796,11 @@ class MetaResource {
   }
 }
 
-/** Early access: a key without access gets 403 `feature_alpha`. */
+/**
+ * Behind a feature gate. Until knowledge is open for your key, each call throws: a `NotFoundError`
+ * (404) while the feature is in stealth, a `PermissionError` (403 `feature_alpha`) while it is in
+ * alpha. `meta.discovery()` lists the features that are out of stealth.
+ */
 class KnowledgeResource {
   constructor(private client: Saturday) {}
 

@@ -204,7 +204,7 @@ for (const leg of prep.legs ?? []) console.log(leg.activity_type, leg.products.l
 | `saturday.organizations` | `create`, `list`, `get`, `update`, `addMember`, `listMembers`, `removeMember`, `setOffer`, `getOffer`, `deleteOffer`, `createSubscription`, `listSubscriptions`, `updateSubscription`, `addLicenses`, `listLicenses`, `removeLicense` |
 | `saturday.testing` | `simulateSubscription` (test keys only) |
 | `saturday.meta` | `discovery`, `errors`, `health` |
-| `saturday.knowledge` | `search`, `listTopics`, `getArticle` (early access) |
+| `saturday.knowledge` | `search`, `listTopics`, `getArticle` (behind a feature gate) |
 | `saturday.coach` | Roster reads, alert and report configuration, coach webhooks and billing reads, with a coach key |
 
 Every method returns the API's JSON as typed. Lists keep their array under its name (`athletes`, `activities`) with `pagination.next_cursor` to pass back as `cursor`. Batch responses keep request order with failed items left out; match a failure to your input by `errors[].index`.
@@ -215,7 +215,7 @@ Every timestamp a partner key receives is a number of Unix seconds: on athletes,
 
 To bring in an athlete's workouts from another platform, send them with `activities.importActivities`: Saturday no longer takes a platform's access token from you.
 
-A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `403` with code `feature_alpha` (`PermissionError`); ask api@saturday.fit to open it.
+A key you make at saturday.fit/api has every calculation, prep and inference route open. Knowledge sits behind a [feature gate](https://docs.saturday.fit/guides/feature-gates): until it is open for your key, its routes answer `404` (`NotFoundError`) while the feature is in stealth, or `403` with code `feature_alpha` (`PermissionError`) while it is in alpha. Write to api@saturday.fit to ask about access.
 
 ## Your own athlete ids
 

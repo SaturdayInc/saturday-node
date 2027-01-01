@@ -127,6 +127,16 @@ it('maps 403 to PermissionError with the API code', async () => {
   expect((error as PermissionError).code).toBe('feature_alpha');
 });
 
+it('a knowledge call throws NotFoundError while the feature is in stealth', async () => {
+  global.fetch = jest.fn().mockImplementation(async () => Response.json({
+    error: { type: 'not_found_error', code: 'resource_not_found', message: 'The requested resource was not found.' },
+  }, { status: 404 }));
+  const client = new Saturday({ apiKey: 'sk_test_fake', maxRetries: 0 });
+  for (const call of [client.knowledge.search({ query: 'sodium' }), client.knowledge.listTopics(), client.knowledge.getArticle('art_1')]) {
+    await expect(call).rejects.toBeInstanceOf(NotFoundError);
+  }
+});
+
 it('maps a 403 authentication_error (revoked key) to AuthenticationError with status 403', async () => {
   global.fetch = jest.fn().mockResolvedValue(Response.json({
     error: { type: 'authentication_error', code: 'api_key_revoked', message: 'This API key has been revoked.' },
