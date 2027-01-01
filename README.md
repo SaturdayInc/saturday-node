@@ -194,7 +194,7 @@ for (const leg of prep.legs ?? []) console.log(leg.activity_type, leg.products.l
 | Resource | Methods |
 |----------|---------|
 | `saturday.nutrition` | `calculate`, `batchCalculate`, `productFit`, `compareProducts`, `extract` |
-| `saturday.athletes` | `create`, `get`, `list`, `update`, `delete`, `getSettings`, `updateSettings`, `getFuelingProfile`, `batchCreate`, `export`, `erase`, `listConsent`, `recordConsent`, `revokeConsent` |
+| `saturday.athletes` | `create`, `get`, `list`, `update`, `delete`, `getSettings`, `updateSettings`, `getFuelingProfile`, `createOnboardingLink`, `batchCreate`, `export`, `erase`, `listConsent`, `recordConsent`, `revokeConsent` |
 | `saturday.activities` | `create`, `get`, `list`, `update`, `delete`, `calculatePrescription`, `getPrescription`, `prep`, `importActivities`, `submitFeedback` |
 | `saturday.onboarding` | `questions` |
 | `saturday.reference` | `activityTypes`, `settingsSchema` |
@@ -205,7 +205,7 @@ for (const leg of prep.legs ?? []) console.log(leg.activity_type, leg.products.l
 | `saturday.testing` | `simulateSubscription` (test keys only) |
 | `saturday.meta` | `discovery`, `errors`, `health` |
 | `saturday.knowledge` | `search`, `listTopics`, `getArticle` (behind a feature gate) |
-| `saturday.coach` | Roster reads, alert and report configuration, coach webhooks and billing reads, with a coach key |
+| `saturday.coach` | `roster`, `rosterDigest`, `fuelingRollup`, `report`, `reportPdf`, `sessionDetail`, `getNotificationRules`, `setNotificationRules`, `applyPreset`, `getReportSettings`, `setReportSettings`, `listWebhooks`, `registerWebhook`, `deleteWebhook`, `disableWebhook`, `enableWebhook`, `seatState`, `ledger`, `tierStatus`, `connectSummary`, `connectEarnings`, `connectTransactions`, `connectArrangements` (with a coach key) |
 
 Every method returns the API's JSON as typed. Lists keep their array under its name (`athletes`, `activities`) with `pagination.next_cursor` to pass back as `cursor`. Batch responses keep request order with failed items left out; match a failure to your input by `errors[].index`.
 
@@ -290,7 +290,7 @@ await coach.coach.setNotificationRules('overall', { ...rules, hourly_cap: { enab
 
 ## Errors, retries and limits
 
-Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionError` (403: `feature_alpha`; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429).
+Every API error is a `SaturdayError` with `status`, `code`, `message`, `requestId` and the full `error` object. Subclasses: `ValidationError` (400 or 422, with `param`, and `suggestion` for a field the request does not take), `AuthenticationError` (401 for an invalid key or one for the other environment; 403 with code `api_key_revoked` for a revoked key or suspended account), `PermissionError` (403: `feature_alpha`; `insufficient_scope` when the key's scopes don't permit the request; `plan_inactive` when the paid plan a key comes with has ended; `resource_limit_exceeded` when the key's athletes are at their limit; `coach_keys_closed` for a coach key), `NotFoundError` (404), `ConflictError` (409, with `athleteId`), `RateLimitError` (429). Any other status is a plain `SaturdayError`: 410 (type `invalid_request`), a 5xx, a 2xx that is not JSON (code `invalid_response`), and 0 for a request that got no answer.
 
 ```typescript
 import Saturday, { RateLimitError, ValidationError } from '@saturdayinc/sdk';

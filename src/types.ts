@@ -36,7 +36,8 @@ export type UsualCarbConsumption = 'range_lt_60' | 'range_60_80' | 'range_80_100
 /**
  * Event names a partner webhook can register. Registration rejects the whole request on one
  * unknown name. `subscription.updated` and `partner.rate_limit_approaching` are accepted but
- * never sent to a partner webhook.
+ * never sent to a partner webhook. `concern.detected` and `athlete.needs_attention` are left out on
+ * purpose: registration accepts them, but they go only to a coach's webhooks (`CoachWebhookEvent`).
  */
 export type WebhookEventType =
   | 'athlete.created' | 'athlete.updated' | 'athlete.profile_completed'
@@ -114,6 +115,9 @@ export type AppLevel = 1 | 3 | 5 | 7 | 9;
 
 /** A saltiness the Saturday app stores; the API refuses any other value with 400 invalid_value. */
 export type AppSaltiness = 1 | 5 | 9;
+
+/** Any number, with `Values` offered by your editor: a stored setting may be read or sent as a plain `number`. */
+type Suggested<Values extends number> = Values | (number & {});
 
 /** The profile and session fields every calculate request may carry. */
 interface CalculateRequestFields {
@@ -809,13 +813,13 @@ export interface CreateAthleteRequest {
 /** Flat profile settings; concerns are flat flags. */
 export interface AthleteSettings {
   /** A write takes 1, 3, 5, 7 or 9 and refuses any other value with 400 invalid_value. */
-  sweat_level?: number;
+  sweat_level?: Suggested<AppLevel>;
   /** A write takes 1, 5 or 9 and refuses any other value with 400 invalid_value. */
-  saltiness?: number;
+  saltiness?: Suggested<AppSaltiness>;
   /** A write takes 1, 3, 5, 7 or 9 and refuses any other value with 400 invalid_value. */
-  satiety_level?: number;
+  satiety_level?: Suggested<AppLevel>;
   /** A write takes 1, 3, 5, 7 or 9 and refuses any other value with 400 invalid_value. */
-  fitness_level?: number;
+  fitness_level?: Suggested<AppLevel>;
   carb_experience?: CarbExperience;
   usual_carb_consumption?: UsualCarbConsumption;
   /** Send 50 to 150 g/hr in steps of 10, or 0 to clear the stored override.

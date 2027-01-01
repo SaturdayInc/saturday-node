@@ -65,3 +65,14 @@ it.each([
 
   expect(log.mock.calls).toEqual([...lines.map(line => [line]), ['Drink to thirst above this rate.']]);
 });
+
+it('lists every public method in the README resource table', () => {
+  const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf8');
+  const client = new sdk.Saturday({ apiKey: 'sk_test_fake' }) as unknown as Record<string, object>;
+  const rows = new Map([...readme.matchAll(/^\| `saturday\.(\w+)` \| (.*) \|$/gm)]
+    .map(match => [match[1], [...match[2].matchAll(/`(\w+)`/g)].map(name => name[1]).sort()]));
+  const methods = Object.entries(client).filter(([name]) => name !== 'config').map(([name, resource]) => [
+    name, Object.getOwnPropertyNames(Object.getPrototypeOf(resource)).filter(method => method !== 'constructor').sort(),
+  ] as const);
+  expect(Object.fromEntries(rows)).toEqual(Object.fromEntries(methods));
+});
