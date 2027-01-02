@@ -266,6 +266,23 @@ export interface LegPrescription {
   fluid_ml_per_hr: number;
 }
 
+/**
+ * An activity's plan at hourly rates the athlete set in the Saturday app. These are the amounts the
+ * athlete's bottles and recipe are made to; the rest of the prescription stays Saturday's plan. Only
+ * the athlete can set them, in the app: no request takes one.
+ */
+export interface AthleteRates {
+  /** The rates that are the athlete's. `sodium` is included when it follows a fluid rate they set. The others are Saturday's. */
+  readonly set: readonly ('fluid' | 'sodium' | 'carbs')[];
+  readonly set_by: 'athlete';
+  readonly total_carb_g: number;
+  readonly total_sodium_mg: number;
+  readonly total_fluid_ml: number;
+  readonly carb_g_per_hr: number;
+  readonly sodium_mg_per_hr: number;
+  readonly fluid_ml_per_hr: number;
+}
+
 /** The subscribe prompt on any teaser answer. */
 export interface SubscriptionCTA {
   message: string;
@@ -1037,6 +1054,8 @@ export interface ActivityPrescription {
   activity_subtype?: string;
   /** A brick or triathlon with exact numbers: each leg's share, in the order of the activity's legs. Absent for a single sport and on a prescription of ranges. */
   legs?: LegPrescription[];
+  /** Present when the athlete set their own hourly rates for this activity in the Saturday app. */
+  readonly athlete_rates?: AthleteRates;
 }
 
 /** `activities.calculatePrescription`: full-tier numbers under `prescription`, teaser ranges at the top level. */
